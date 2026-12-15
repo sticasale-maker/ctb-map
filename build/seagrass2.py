@@ -7,6 +7,9 @@ SG='../sg/'; Zs=np.load(SG+'patches.npz'); RS=float(Zs['res']); box=Zs['box']; c
 X=(g['X0']+(LON-g['lon0'])*g['kx']-box[0])/RS-0.5; Y=(g['Y0']-(LAT-g['lat0'])*g['ky']-box[1])/RS-0.5
 MX,MY=np.meshgrid(X.astype(np.float32),Y.astype(np.float32))
 cov=cv2.GaussianBlur(cv2.remap(c,MX,MY,cv2.INTER_LINEAR,borderValue=0),(0,0),2)
+# owner 16 Dec 2026: the dark disc at the truck tyre is the tyre, not seagrass
+for lo,la in [(151.295856,-33.7994377)]:
+    cov[np.hypot(((LON-lo)*KX)[None,:],((LAT-la)*KY)[:,None])<4.0]=0
 D=np.clip(np.load('depthfield.npy'),0,1); Hs=np.load('grid_hs.npy'); drop=np.load('grid_drop.npy')
 r=np.random.default_rng(3)
 # blades: random speckle smeared along a lean direction, with a slow sway
