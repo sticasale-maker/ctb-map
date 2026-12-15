@@ -26,8 +26,6 @@ P('receivers','Acoustic receiver 3',ll(764,1384),src='map')
 P('receivers','Acoustic receiver 4',ll(710,1070),src='map')
 for nm,(x,y) in [('Truck tyre 2',(1157,1180)),('Truck tyre',(1145,1274)),('Tyre',(1079,1299)),('Truck tyre',(1236,1281)),('Truck tyre',(1159,1337))]:
     P('tyres',nm,ll(x,y),src='map')
-P('wildlife','Weedy seadragons (Weedyland)',ll(1550,367),src='map')
-P('wildlife','2 Blue Devils',ll(2023,588),src='map')
 for nm,(x,y) in [('Pin with square base',(2244,952)),('Pin with 2 ties',(2253,959)),('Pin with square base',(2249,972)),('Pin with yellow tag',(2225,998)),
                  ('Pin with 2 ties',(2286,1012)),('Pin with square base',(2288,1028)),('Bent with 1 tie',(2249,1058)),('Bent with 1 tie',(2271,1066))]:
     P('pocillopora',nm,ll(x,y),src='map')

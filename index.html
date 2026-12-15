@@ -92,7 +92,6 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   add('points','Objects and wrecks',pt('objects','#ffd400','x'),'#ffd400');
   add('points','Acoustic receivers',pt('receivers','#00aeef'),'#00aeef');
   add('points','Truck tyres',pt('tyres','#333'),'#333',false);
-  add('points','Wildlife spots',pt('wildlife','#f7931e'),'#f7931e');
   add('points','Place names',L.layerGroup(pf('names').features.map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'',iconSize:[0,0]})}).bindTooltip(f.properties.name,{permanent:true,direction:'center',className:'lbl area'}))),null);
   map.fitBounds([[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],{padding:[0,0]});
 });
