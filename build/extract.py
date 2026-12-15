@@ -1,0 +1,66 @@
+import json,pickle,numpy as np,cv2
+from scipy import ndimage as nd
+G=json.load(open('georef_gps.json'))
+def ll(x,y):  # pdf pt -> [lon,lat]
+    e=G['a']*x+G['b']*y+G['tx']; n=G['b']*x-G['a']*y+G['ty']
+    return [round(G['lon0']+e/G['kx'],7), round(G['lat0']+n/G['ky'],7)]
+dr=pickle.load(open('drawings.pkl','rb'))
+def bez(p0,p1,p2,p3,n=10):
+    t=np.linspace(0,1,n)[:,None]; P=[np.array([q.x,q.y]) for q in (p0,p1,p2,p3)]
+    return ((1-t)**3*P[0]+3*(1-t)**2*t*P[1]+3*(1-t)*t**2*P[2]+t**3*P[3]).tolist()
+def paths(x):
+    out=[];cur=[]
+    for it in x['items']:
+        a=it[1]
+        if cur and (abs(cur[-1][0]-a.x)>0.05 or abs(cur[-1][1]-a.y)>0.05): out.append(cur);cur=[]
+        if it[0]=='l': cur=(cur or [[a.x,a.y]])+[[it[2].x,it[2].y]]
+        elif it[0]=='c': cur=(cur or [])+bez(*it[1:5])
+    if cur: out.append(cur)
+    return out
+feats=[]
+def F(geom,props): feats.append({'type':'Feature','geometry':geom,'properties':props})
+# ---- vector lines
+for idx,layer,name in [(1190,'reserve','Cabbage Tree Bay Aquatic Reserve boundary'),(1684,'line8','8 m depth line at 0.2 m low tide (earlier survey)'),
+                       (1687,'line8','8 m depth line at 2 m high tide (earlier survey)'),(1689,'weedyland','Weedyland (generic area)'),
+                       (1251,'goggles','Goggles Graveyard'),(1674,'pocillopora','Pocillopora aliciae transect')]:
+    for p in paths(dr[idx]): F({'type':'LineString','coordinates':[ll(*q) for q in p]},{'layer':layer,'name':name})
+# ---- water depth shading bands (nested shapes, shallow->deep order as drawn)
+for k,idx in enumerate(range(203,214)):
+    rings=[[ll(*q) for q in p] for p in paths(dr[idx]) if len(p)>3]
+    for r in rings: r.append(r[0])
+    if rings: F({'type':'Polygon','coordinates':rings},{'layer':'depthshade','band':k})
+# ---- zones traced from the colour classes
+cls=np.load('cls.npy'); S=1.5
+land=np.load('landmask.npy')
+bad=(cls==0)|((cls==6)&~land)
+for x0,y0,x1,y1 in [(469,100,2170,265),(85,385,880,825),(150,115,380,335),(100,935,1135,1000)]:
+    bad[int(y0*S):int(y1*S),int(x0*S):int(x1*S)]=True
+# lines and label boxes take the class of the nearest real zone
+bad=nd.binary_dilation(bad,iterations=2)
+idx=nd.distance_transform_edt(bad,return_distances=False,return_indices=True)
+cls=cls[idx[0],idx[1]]
+out=np.zeros_like(cls); best=np.zeros(cls.shape,np.float32)
+for i in range(1,6):
+    sm=nd.uniform_filter((cls==i).astype(np.float32),25); m=sm>best; out[m]=i; best[m]=sm[m]
+rf=nd.binary_opening(cls==2,iterations=2); cls=out; cls[rf]=2; cls[land]=6
+np.save('cls_clean.npy',cls)
+excl=np.zeros(cls.shape,bool)
+names={2:('reef','Reef'),3:('fringe','Reef fringe'),4:('shore','Shallow rocky reef'),5:('boulders','Barren boulders')}
+for c,(layer,name) in names.items():
+    m=(cls==c)&~excl
+    m=nd.binary_opening(m,iterations=2); m=nd.binary_closing(m,iterations=3)
+    lab,n=nd.label(m); sz=nd.sum(m,lab,range(1,n+1)); keep=np.isin(lab,1+np.flatnonzero(sz>=60))
+    cs,hier=cv2.findContours(keep.astype(np.uint8),cv2.RETR_CCOMP,cv2.CHAIN_APPROX_SIMPLE)
+    if hier is None: continue
+    hier=hier[0]
+    for i,cnt in enumerate(cs):
+        if hier[i][3]!=-1 or cv2.contourArea(cnt)<60: continue
+        def ring(cc):
+            cc=cv2.approxPolyDP(cc,1.0,True)[:,0,:]; r=[ll(px/S,py/S) for px,py in cc]; r.append(r[0]); return r
+        rings=[ring(cnt)]; j=hier[i][2]
+        while j!=-1:
+            if cv2.contourArea(cs[j])>=40 and len(cs[j])>=3: rings.append(ring(cs[j]))
+            j=hier[j][0]
+        if len(rings[0])>=4: F({'type':'Polygon','coordinates':rings},{'layer':layer,'name':name})
+json.dump({'type':'FeatureCollection','features':feats},open('ctb_zones.geojson','w'))
+import collections; print(collections.Counter(f['properties']['layer'] for f in feats))

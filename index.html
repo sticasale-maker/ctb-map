@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="description" content="Layered underwater map of Cabbage Tree Bay, Manly: reefs, kelp, barren boulders, seagrass, depths and things to find.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Underwater map of Cabbage Tree Bay</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="bounds.js"></script>
+<style>
+html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0d2b3a}
+#map{position:absolute;inset:0;background:#8fc9e6}
+.panel{position:absolute;z-index:1000;top:10px;right:10px;width:250px;max-height:calc(100% - 40px);overflow:auto;background:rgba(255,255,255,.95);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.25);padding:10px 12px}
+.panel h1{font-size:16px;margin:0 0 2px}.panel .by{font-size:12px;color:#557;margin-bottom:8px}
+.panel h2{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#577;margin:10px 0 4px}
+.panel label{display:flex;align-items:center;gap:7px;padding:2px 0;cursor:pointer}
+.sw{width:14px;height:14px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.25)}
+.boatlink{display:block;margin:2px 0 6px;font-weight:600;color:#0b6e3a;text-decoration:none}
+.coord{background:rgba(255,255,255,.92);padding:4px 8px;border-radius:6px;font:600 13px/1.2 ui-monospace,Consolas,monospace;color:#0d2b3a;box-shadow:0 1px 5px rgba(0,0,0,.3)}
+.coord small{font:11px system-ui,sans-serif;color:#557;display:block}
+.pinpop{font:13px/1.35 system-ui,sans-serif}.pinpop code{font:600 13px ui-monospace,Consolas,monospace;display:block;margin:2px 0 6px;user-select:all}
+.pinpop button{border:0;border-radius:6px;padding:5px 10px;margin-right:6px;font-weight:600;cursor:pointer;background:#0d2b3a;color:#fff}.pinpop button.rm{background:#ddd;color:#333}
+.pinlbl{background:#fff;border:0;border-radius:4px;font:600 11px ui-monospace,Consolas,monospace;padding:1px 4px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.pinlbl:before{display:none}
+.panel .note{font-size:11px;color:#556;margin-top:8px}
+#tog{display:none;position:absolute;z-index:1001;top:10px;right:10px;border:0;border-radius:8px;padding:8px 12px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);font-weight:600}
+.lbl{background:none;border:0;box-shadow:none;font-weight:700;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;white-space:nowrap}
+.lbl.area{font-style:italic;font-weight:600;font-size:13px}
+.dep{background:none;border:0;box-shadow:none;font-size:11px;font-weight:700;color:#05324a;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;padding:0}
+.dep.old{color:#5a2a6a}
+.leaflet-tooltip.lbl:before,.leaflet-tooltip.dep:before{display:none}
+@media(max-width:600px){.panel{display:none;top:52px;right:8px;left:8px;width:auto}.panel.open{display:block}#tog{display:block}}
+</style></head><body>
+<div id="map"></div>
+<button id="tog" onclick="document.querySelector('.panel').classList.toggle('open')">Layers</button>
+<div class="panel">
+ <h1>Cabbage Tree Bay</h1><div class="by">Underwater map by Marco Bordieri</div>
+ <a class="boatlink" href="boat.html">On a boat? Check the seagrass &rarr;</a>
+ <h2>Background</h2>
+ <label><input type="radio" name="bg" value="illus" checked> Illustrated</label>
+ <label><input type="radio" name="bg" value="aerial"> NSW aerial photo</label>
+ <h2>Seabed</h2><div id="g-seabed"></div>
+ <h2>Survey Dec 2026</h2><div id="g-survey"></div>
+ <h2>Lines and areas</h2><div id="g-lines"></div>
+ <h2>Things to find</h2><div id="g-points"></div>
+ <div class="note">Depths are below chart datum (zero tide). Positions: GPS where published on viz.net.au, otherwise from the hand-drawn map (a few metres). Not for navigation. Aerial imagery © Spatial Services NSW. CC BY-NC-ND.</div>
+</div>
+<script>
+const map=L.map('map',{zoomSnap:0.25,maxZoom:22,attributionControl:true}).setView([-33.7983,151.2958],18);
+map.attributionControl.setPrefix(false);
+const aerial=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:20,maxZoom:22,attribution:'Imagery © Spatial Services NSW'});
+
+
+const T=(n,o)=>L.tileLayer('tiles/'+n+'/{z}/{x}/{y}.webp',Object.assign({minZoom:15,maxZoom:22,maxNativeZoom:20,bounds:[[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],errorTileUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='},o||{}));
+const illus=T('painted',{attribution:'Illustration from imagery © Spatial Services NSW'});
+const tex={seabed:T('seabed'),deepreef:T('deepreef'),kelp:T('kelp'),shore:T('shore'),fringe:T('fringe'),boulders:T('boulders'),seagrass:T('seagrass')};
+let bg=illus.addTo(map);
+document.querySelectorAll('input[name=bg]').forEach(r=>r.onchange=()=>{map.removeLayer(bg);bg=(r.value==='aerial'?aerial:illus).addTo(map);bg.bringToBack();});
+function add(group,name,layer,sw,on=true){
+  const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=on;
+  i.onchange=()=>i.checked?layer.addTo(map):map.removeLayer(layer);
+  l.append(i);if(sw){const s=document.createElement('span');s.className='sw';s.style.background=sw;l.append(s)}
+  l.append(name);document.getElementById('g-'+group).append(l);if(on)layer.addTo(map);
+}
+const ico=(c,s=14,shape='circle')=>L.divIcon({className:'',iconSize:[s,s],html:shape==='x'
+ ?`<svg width="${s}" height="${s}" viewBox="0 0 10 10"><path d="M1 1L9 9M9 1L1 9" stroke="#000" stroke-width="3.4"/><path d="M1 1L9 9M9 1L1 9" stroke="${c}" stroke-width="2"/></svg>`
+ :`<div style="width:${s}px;height:${s}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 0 3px #000;box-sizing:border-box"></div>`});
+Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([Z,P,S])=>{
+  const zf=k=>({type:'FeatureCollection',features:Z.features.filter(f=>f.properties.layer===k)});
+  const pf=k=>({type:'FeatureCollection',features:P.features.filter(f=>f.properties.layer===k)});
+  add('seabed','Sand and depth',tex.seabed,'#c9b98c');
+  add('seabed','Reef with kelp',tex.kelp,'#9c7a32');
+  add('seabed','Shallow rocky reef',tex.shore,'#7f8a4f');
+  add('seabed','Deep reef',tex.deepreef,'#4e6b6a');
+  add('seabed','Barren boulders',tex.boulders,'#8c8a80');
+  add('seabed','Reef fringe (sand and rocks)',tex.fringe,'#b6ae8e');
+  add('survey','Seagrass (density)',tex.seagrass,'#2f6b35');
+  const dep=L.layerGroup(S.features.filter(f=>f.properties.layer==='depths2026').map(f=>{
+    const [lo,la]=f.geometry.coordinates;return L.circleMarker([la,lo],{radius:2,weight:0,fillColor:'#05324a',fillOpacity:.8}).bindTooltip(f.properties.depth.toFixed(1),{permanent:true,direction:'right',className:'dep',offset:[2,0]})}));
+  add('survey','Depths measured Dec 2026',dep,'#05324a',false);
+  const old=L.layerGroup(pf('olddepths').features.map(f=>{const [lo,la]=f.geometry.coordinates;
+    return L.marker([la,lo],{icon:L.divIcon({className:'dep old',html:f.properties.name,iconSize:[40,14],iconAnchor:[20,7]})})}));
+  add('lines','Depths from earlier surveys',old,'#5a2a6a');
+  add('lines','Aquatic reserve boundary',L.geoJSON(zf('reserve'),{style:{color:'#ee008c',weight:3,dashArray:'8 8'}}),'#ee008c');
+  add('lines','8 m line, low and high tide (earlier)',L.geoJSON(zf('line8'),{style:{color:'#2e3191',weight:2,dashArray:'5 6'}}),'#2e3191',false);
+  add('lines','Weedyland (seadragons)',L.geoJSON(zf('weedyland'),{style:{color:'#2e3191',weight:3,fill:false}}),'#2e3191');
+  add('lines','Goggles Graveyard',L.geoJSON(zf('goggles'),{style:{color:'#ed1c24',weight:2,fill:false}}),'#ed1c24');
+  const pin=f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:ico('#f6a',10)}).bindTooltip(f.properties.name);
+  add('lines','Pocillopora transect and pins',L.layerGroup([L.geoJSON(zf('pocillopora'),{style:{color:'#ed1c24',weight:2}}),...pf('pocillopora').features.map(pin)]),'#ff66aa');
+  const pt=(k,c,shape)=>L.layerGroup(pf(k).features.map(f=>{const p=f.properties,m=L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:ico(c,shape==='x'?16:12,shape)});
+     m.bindTooltip(p.name,{permanent:k==='objects',direction:'right',className:'lbl',offset:[8,0]});
+     m.bindPopup(`<b>${p.name}</b>${p.depth?'<br>Depth '+p.depth:''}${p.note?'<br>'+p.note:''}<br><small>${p.src==='GPS'?'GPS position (viz.net.au)':'Position from the map'}</small>`);return m}));
+  add('points','Objects and wrecks',pt('objects','#ffd400','x'),'#ffd400');
+  add('points','Acoustic receivers',pt('receivers','#00aeef'),'#00aeef');
+  add('points','Truck tyres',pt('tyres','#333'),'#333',false);
+  add('points','Wildlife spots',pt('wildlife','#f7931e'),'#f7931e');
+  add('points','Place names',L.layerGroup(pf('names').features.map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'',iconSize:[0,0]})}).bindTooltip(f.properties.name,{permanent:true,direction:'center',className:'lbl area'}))),null);
+  map.fitBounds([[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],{padding:[0,0]});
+});
+L.control.scale({imperial:false}).addTo(map);
+// ---- coordinates: live readout + click to drop a pin with copyable coords
+const fmt=ll=>ll.lat.toFixed(6)+', '+ll.lng.toFixed(6);
+const ddm=(v,p,n)=>{const a=Math.abs(v),d=Math.floor(a),m=(a-d)*60;return d+'\u00b0 '+m.toFixed(3)+"' "+(v<0?n:p)};
+const CoordBox=L.Control.extend({options:{position:'bottomleft'},onAdd(){const d=L.DomUtil.create('div','coord');d.innerHTML='<small>Move over the map, click to drop a pin</small>';this._d=d;return d}});
+const cbox=new CoordBox().addTo(map);
+const showC=ll=>{cbox._d.innerHTML=fmt(ll)+'<small>'+ddm(ll.lat,'N','S')+'  '+ddm(ll.lng,'E','W')+'</small>'};
+map.on('mousemove',e=>showC(e.latlng));
+const pins=L.layerGroup().addTo(map);
+function copyText(t,btn){const done=()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1500)};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,()=>fallback());else fallback();
+  function fallback(){const ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}}
+map.on('click',e=>{
+  const ll=e.latlng,t=fmt(ll);showC(ll);
+  const m=L.marker(ll,{icon:L.divIcon({className:'',iconSize:[14,14],html:'<div style="width:14px;height:14px;border-radius:50%;background:#e8175d;border:2px solid #fff;box-shadow:0 0 4px #000;box-sizing:border-box"></div>'})}).addTo(pins);
+  m.bindTooltip(t,{permanent:true,direction:'right',offset:[8,0],className:'pinlbl'});
+  const div=document.createElement('div');div.className='pinpop';
+  div.innerHTML='<b>Pin</b><code>'+t+'</code><span style="color:#557">'+ddm(ll.lat,'N','S')+', '+ddm(ll.lng,'E','W')+'</span><br><br><button class="cp">Copy</button><button class="rm">Remove</button>';
+  div.querySelector('.cp').onclick=ev=>copyText(t,ev.target);
+  div.querySelector('.rm').onclick=()=>pins.removeLayer(m);
+  m.bindPopup(div).openPopup();
+});
+
+</script>
+</body></html>

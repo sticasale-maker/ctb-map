@@ -1,0 +1,122 @@
+import json,math,numpy as np,cv2,sys
+from PIL import Image
+from scipy import ndimage as nd
+sys.path.insert(0, r"C:\Users\stica"); import heavyq; heavyq.hold("ctb map paint2")
+Image.MAX_IMAGE_PIXELS=None
+G=json.load(open('georef_gps.json'))
+def ll(x,y):
+    e=G['a']*x+G['b']*y+G['tx']; n=G['b']*x-G['a']*y+G['ty']; return G['lon0']+e/G['kx'], G['lat0']+n/G['ky']
+def inv(lon,lat):
+    e=(lon-G['lon0'])*G['kx']-G['tx']; n=(lat-G['lat0'])*G['ky']-G['ty']; a,b=G['a'],G['b']; d=a*a+b*b; return (a*e+b*n)/d,(b*e-a*n)/d
+lons,lats=zip(*[ll(x,y) for x in (0,2528) for y in (0,1744)])
+W_,E_,S_,N_=min(lons),max(lons),min(lats),max(lats)
+RES=0.2; KX,KY=92505.2,110574.0
+Wp=int((E_-W_)*KX/RES); Hp=int((N_-S_)*KY/RES)
+json.dump({'W':W_,'E':W_+Wp*RES/KX,'N':N_,'S':N_-Hp*RES/KY,'res':RES},open('tex_bounds.json','w'))
+LON=W_+(np.arange(Wp)+0.5)*RES/KX; LAT=N_-(np.arange(Hp)+0.5)*RES/KY
+LO,LA=np.meshgrid(LON,LAT)
+# ---- zone grid from the cleaned class map
+cls=np.load('cls_clean.npy'); PX,PY=inv(LO,LA)
+I=np.clip((PY*1.5).astype(int),0,cls.shape[0]-1); J=np.clip((PX*1.5).astype(int),0,cls.shape[1]-1)
+Z=cls[I,J]; del I,J
+kelpx=ll(1450,800)[0]
+lab,nl=nd.label(Z==2); cx=nd.mean(LO,lab,range(1,nl+1))
+REEF=np.isin(lab,1+np.flatnonzero(np.array(cx)>kelpx)); DEEP=(Z==2)&~REEF; FR=Z==3; SH=Z==4; BO=Z==5; LAND=Z==6
+dl=(nd.distance_transform_edt(~LAND)*RES).astype(np.float32)
+D=np.load('depthfield.npy').astype(np.float32); D=np.clip(D,0,1)
+# ---- aerial (raw + painted) into this grid
+import math as m
+ib=json.load(open('illustrated_bounds.json')); z=19; n=2**z
+x0t=(ib['nw'][0]+180)/360*n; y0t=(1-m.asinh(m.tan(m.radians(ib['nw'][1])))/m.pi)/2*n
+mx=((LO+180)/360*n-x0t)*256; my=((1-np.arcsinh(np.tan(np.radians(LA)))/np.pi)/2*n-y0t)*256
+mx=mx.astype(np.float32); my=my.astype(np.float32)
+painted=cv2.remap(np.asarray(Image.open('illustrated_full.jpg')),mx,my,cv2.INTER_LINEAR)
+del mx,my,PX,PY
+rng=np.random.default_rng(5)
+def noise(scale_m,oct=4,seed=0):
+    r=np.random.default_rng(seed); out=np.zeros((Hp,Wp),np.float32); amp=1; tot=0; s=scale_m/RES
+    for o in range(oct):
+        ss=max(2,int(s/(2**o))); h,w=Hp//ss+3,Wp//ss+3
+        out+=amp*cv2.resize(r.random((h,w)).astype(np.float32),(w*ss,h*ss),interpolation=cv2.INTER_CUBIC)[:Hp,:Wp]; tot+=amp; amp*=0.5
+    return out/tot
+def hill(h,z=1.0,az=315,alt=40):
+    gy,gx=np.gradient(h*z); sl=np.pi/2-np.arctan(np.hypot(gx,gy)); asp=np.arctan2(-gx,gy); a=m.radians(az); al=m.radians(alt)
+    return np.clip(np.sin(al)*np.sin(sl)+np.cos(al)*np.cos(sl)*np.cos(a-asp),0,1).astype(np.float32)
+def cells(mask,density,rmin,rmax,seed):
+    """nearest seed per pixel: returns dist (m), dx, dy (m), radius (m), per-seed random"""
+    r=np.random.default_rng(seed); seeds=np.ones((Hp,Wp),np.uint8)
+    pm=nd.binary_dilation(mask,iterations=int(rmax/RES)) ; ys,xs=np.nonzero(pm[::2,::2]); ys*=2; xs*=2
+    k=int(pm.sum()*RES*RES*density); pick=r.integers(0,len(xs),k); seeds[ys[pick],xs[pick]]=0
+    dist,lab=cv2.distanceTransformWithLabels(seeds,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)
+    zy,zx=np.nonzero(seeds==0); N=len(zx)
+    Rr=(rmin+(rmax-rmin)*r.random(N+1)**1.5).astype(np.float32); ph=(r.random(N+1)*6.283).astype(np.float32); cv_=r.random(N+1).astype(np.float32)
+    li=lab-1; dx=(np.arange(Wp)[None,:]-zx[li])*RES; dy=(np.arange(Hp)[:,None]-zy[li])*RES
+    return dist*RES,dx.astype(np.float32),dy.astype(np.float32),Rr[li],ph[li],cv_[li]
+def tint(rgb,extra=0.0):
+    k=(0.10+0.55*D+extra)[...,None]; wc=np.array([24,96,128],np.float32)
+    return rgb*(1-k)+wc*k
+def save(name,rgb,alpha):
+    Image.fromarray(np.dstack([np.clip(rgb,0,255).astype(np.uint8),np.clip(alpha*255,0,255).astype(np.uint8)])).save('T_%s.png'%name); print('saved',name,flush=True)
+def soft(mask,sig_m=0.5): return cv2.GaussianBlur(mask.astype(np.float32),(0,0),sig_m/RES)
+shorefade=np.clip((dl-1.0)/6.0,0,1)**1.3          # underwater art fades into the real shallows
+# ---- relief: reefs stand above the sand
+H=soft(REEF|DEEP,1.2)*1.0+soft(SH,1.2)*0.8+soft(BO,1.0)*0.5+soft(FR,1.5)*0.15
+H+= (REEF|DEEP|SH)*noise(3,4,9)*0.5
+Hs=hill(cv2.GaussianBlur(H,(0,0),3),z=12)
+sh=np.roll(np.roll(cv2.GaussianBlur(H,(0,0),6),8,0),8,1)            # shadow 1.6 m to the SE
+drop=np.clip(sh-H,0,1)
+# ---- 1 sand seabed
+yy,xx=np.mgrid[0:Hp,0:Wp].astype(np.float32); ang=m.radians(30)
+u=(xx*m.cos(ang)+yy*m.sin(ang))*RES+noise(8,2,2)*3
+rip=np.sin(2*m.pi*u/0.6); del yy,xx,u
+sand=np.array([226,212,172],np.float32)*(1+0.035*rip+0.06*(noise(25,3,3)-0.5))[...,None]
+sand=sand*(1-0.45*drop)[...,None]
+seabed=tint(sand,0.05)
+save('seabed',seabed,shorefade)
+# ---- 2 kelp reef: Ecklonia rosettes on dark rock
+def kelpbed(mask,dens,palette,rock,seed,rmin=0.5,rmax=0.85,cover=1.0):
+    d,dx,dy,R,ph,cv_=cells(mask,dens,rmin,rmax,seed)
+    th=np.arctan2(dy,dx)+ph; r=d/R
+    k=7+np.floor(cv_*3)
+    petal=(0.5+0.5*np.cos(k*th))**0.7
+    frond=np.clip((petal*1.15-r)*5,0,1)*(r<1.15)*(cv_<cover)
+    rib=np.clip(1-np.abs(np.sin(k*th/2))*6,0,1)*frond*(r<0.9)
+    pal=np.array(palette,np.float32); ci=(cv_*len(pal)).astype(int)%len(pal); col=pal[ci]
+    col=col*(0.75+0.35*(1-r)[...,None])+rib[...,None]*25
+    rk=np.array(rock,np.float32)*(0.8+0.4*noise(1.5,3,seed+1))[...,None]
+    out=rk*(1-frond[...,None])+col*frond[...,None]
+    return out*(0.55+0.6*Hs)[...,None]*(1-0.25*drop)[...,None]
+kelp=kelpbed(REEF,1.6,[[176,132,52],[160,118,44],[190,148,62],[145,108,40]],[70,66,48],21)
+save('kelp',tint(kelp),soft(REEF,0.3)*shorefade)
+shore=kelpbed(SH,1.6,[[160,128,50],[132,120,52],[150,140,64]],[104,112,72],31,0.3,0.5,cover=0.7)
+save('shore',tint(shore),soft(SH,0.3)*shorefade)
+# ---- 3 deep reef: blue-grey rock, sparse kelp, sponges
+deep=kelpbed(DEEP,1.2,[[150,116,48],[130,104,46]],[92,100,100],41,cover=0.5)
+d,dx,dy,R,ph,cv_=cells(DEEP,0.25,0.12,0.3,43)
+sp=np.clip((1-d/R)*3,0,1)
+spc=np.array([[214,140,64],[206,180,80],[150,96,130],[196,108,84]],np.float32)[(cv_*4).astype(int)%4]
+deep=deep*(1-sp[...,None]*0.8)+spc*sp[...,None]*0.8*(0.6+0.5*Hs)[...,None]
+save('deepreef',tint(deep,0.08),soft(DEEP,0.3)*shorefade)
+# ---- 4 barren boulders: large shaded rocks, pink coralline, urchins in the gaps
+def boulderbed(mask,dens,rmin,rmax,seed):
+    d,dx,dy,R,ph,cv_=cells(mask,dens,rmin,rmax,seed)
+    h=np.clip(1-(d/R)**2,0,1)**0.5
+    hs=hill(cv2.GaussianBlur(h,(0,0),1.0),z=5)
+    base=np.array([[150,142,126],[136,130,118],[162,152,134],[128,124,114],[144,134,116]],np.float32)[(cv_*5).astype(int)%5]
+    pink=(noise(2.5,2,seed+2)>0.72)&(h>0.5)
+    base[pink]=base[pink]*0.7+np.array([190,140,150],np.float32)*0.3
+    col=base*(0.35+0.85*hs)[...,None]
+    gap=h<0.08
+    col[gap]=col[gap]*0.5+np.array([70,72,64],np.float32)*0.5
+    rr=np.random.default_rng(seed+3); urch=(rr.random((Hp,Wp))<0.0015)&(h<0.3)
+    urch=nd.binary_dilation(urch,iterations=1); col[urch]=np.array([22,18,26],np.float32)
+    return col,h
+bo,_=boulderbed(BO,0.22,1.0,2.4,51)
+save('boulders',tint(bo*(1-0.3*drop)[...,None]),soft(BO,0.3)*shorefade)
+# ---- 5 reef fringe: sand with scattered rocks
+fr,h=boulderbed(FR,0.08,0.3,1.0,61)
+rk=h>0.05; frc=np.where(rk[...,None],fr,sand)
+save('fringe',tint(frc),soft(FR,0.3)*np.where(rk,1.0,0.0)*shorefade)
+np.save('grid_hs.npy',Hs); np.save('grid_drop.npy',drop)
+Image.fromarray(painted).save('T_painted.jpg',quality=90)
+print('done')

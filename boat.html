@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="description" content="Check your boat against the Cabbage Tree Bay seagrass before you anchor.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Seagrass check for boats - Cabbage Tree Bay</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+html,body{margin:0;height:100%;font:16px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#map{position:absolute;inset:0 0 92px 0}
+#bar{position:absolute;left:0;right:0;bottom:0;height:92px;display:flex;align-items:center;gap:12px;padding:0 14px;box-sizing:border-box;background:#0d2b3a;color:#fff}
+#msg{flex:1;font-size:20px;font-weight:700}#sub{display:block;font-size:13px;font-weight:400;opacity:.8;margin-top:3px}
+#go{border:0;border-radius:12px;padding:14px 16px;font-size:17px;font-weight:700;background:#ffd400;color:#000}
+#bar.on{background:#b3261e}#bar.near{background:#c76a00}#bar.clear{background:#1f6f3d}#bar.unk{background:#555}
+.back{position:absolute;z-index:1000;top:10px;right:10px;background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;color:#0d2b3a;text-decoration:none;box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.key{position:absolute;z-index:1000;top:10px;left:50px;background:rgba(255,255,255,.93);border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin:0 5px -1px 0}
+</style></head><body>
+<div id="map"></div>
+<a href="./" class="back">Diver map</a>
+<div class="key"><i style="background:#1d8a3c"></i>Seagrass &nbsp; <i style="background:none;border:2px dashed #fff;width:9px;height:9px"></i>Surveyed area</div>
+<div id="bar" class="unk"><div id="msg">Where is your boat?<span id="sub">Tap "Find me". Your position stays on your phone.</span></div><button id="go">Find me</button></div>
+<script>
+const map=L.map('map',{maxZoom:21}).setView([-33.7992,151.2955],18);
+map.attributionControl.setPrefix(false);
+L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:20,maxZoom:21,attribution:'Imagery © Spatial Services NSW · seagrass survey Dec 2026, VIZ'}).addTo(map);
+let grass=[],surveyed=null;
+Promise.all([fetch('data/survey2026.geojson').then(r=>r.json()),fetch('data/surveyed.geojson').then(r=>r.json())]).then(([S,V])=>{
+  surveyed=V.geometry.coordinates[0];
+  L.geoJSON(V,{style:{color:'#fff',weight:2,dashArray:'6 6',fill:false}}).addTo(map);
+  grass=S.features.filter(f=>f.properties.layer==='seagrass'&&f.properties.min===0.1);
+  L.geoJSON({type:'FeatureCollection',features:grass},{style:{color:'#0f5a24',weight:1.5,fillColor:'#1d8a3c',fillOpacity:.6}}).addTo(map);
+  L.geoJSON({type:'FeatureCollection',features:S.features.filter(f=>f.properties.layer==='seagrass'&&f.properties.min>=0.4)},{style:{stroke:false,fillColor:'#0b5d23',fillOpacity:.35}}).addTo(map);
+});
+// local metres around the bay
+const KX=92505.2,KY=110574.0,toXY=(lo,la)=>[lo*KX,la*KY];
+function inRing(p,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=toXY(...r[i]),b=toXY(...r[j]);
+  if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function segD(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+function check(lo,la){const p=toXY(lo,la);let inside=false,d=1e9;
+  for(const f of grass){const rs=f.geometry.coordinates;if(inRing(p,rs[0])&&!rs.slice(1).some(h=>inRing(p,h)))inside=true;
+    for(const r of rs)for(let i=1;i<r.length;i++)d=Math.min(d,segD(p,toXY(...r[i-1]),toXY(...r[i])))}
+  return {inside,d,surveyed:surveyed&&inRing(p,surveyed)}}
+let me=null,acc=null;
+function show(pos){const {latitude:la,longitude:lo,accuracy:a}=pos.coords;
+  if(!me){me=L.circleMarker([la,lo],{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);acc=L.circle([la,lo],{radius:a,weight:1,color:'#1a73e8',fillOpacity:.12}).addTo(map);map.setView([la,lo],19)}
+  else{me.setLatLng([la,lo]);acc.setLatLng([la,lo]).setRadius(a)}
+  const r=check(lo,la),bar=document.getElementById('bar'),m=document.getElementById('msg');const ac=`GPS accurate to about ${Math.round(a)} m`;
+  if(r.inside){bar.className='on';m.innerHTML=`You are over seagrass<span id="sub">Please don't anchor here. ${ac}</span>`}
+  else if(!r.surveyed&&r.d>30){bar.className='unk';m.innerHTML=`Outside the surveyed area<span id="sub">Seagrass here is not mapped yet. ${ac}</span>`}
+  else if(r.d<=40){bar.className='near';m.innerHTML=`${Math.round(r.d)} m from seagrass<span id="sub">At 8-10 m depth an anchor chain can swing this far. ${ac}</span>`}
+  else{bar.className='clear';m.innerHTML=`${Math.round(r.d)} m from seagrass<span id="sub">${ac}</span>`}}
+document.getElementById('go').onclick=()=>{
+  if(!navigator.geolocation){document.getElementById('msg').textContent='This phone cannot share its position';return}
+  navigator.geolocation.watchPosition(show,e=>{document.getElementById('msg').innerHTML='Position not available<span id="sub">'+e.message+'</span>'},{enableHighAccuracy:true,maximumAge:5000});
+  document.getElementById('go').textContent='Tracking';};
+</script></body></html>
