@@ -24,19 +24,21 @@ P('objects','Plastic pipe',ll(1140,986),src='map')
 P('receivers','Acoustic receiver 2',ll(809,1131),src='map')
 P('receivers','Acoustic receiver 3',ll(764,1384),src='map')
 P('receivers','Acoustic receiver 4',ll(710,1070),src='map')
-for nm,(x,y) in [('Truck tyre 2',(1157,1180)),('Truck tyre',(1145,1274)),('Tyre',(1079,1299)),('Truck tyre',(1236,1281)),('Truck tyre',(1159,1337))]:
+for nm,(x,y) in [('Truck tyre 2',(1157,1180)),('Truck tyre',(1145,1274)),('Tyre',(1079,1299)),('Truck tyre',(1159,1337))]:
     P('tyres',nm,ll(x,y),src='map')
 for nm,(x,y) in [('Pin with square base',(2244,952)),('Pin with 2 ties',(2253,959)),('Pin with square base',(2249,972)),('Pin with yellow tag',(2225,998)),
                  ('Pin with 2 ties',(2286,1012)),('Pin with square base',(2288,1028)),('Bent with 1 tie',(2249,1058)),('Bent with 1 tie',(2271,1066))]:
     P('pocillopora',nm,ll(x,y),src='map')
+P('tyres','Truck tyre',gps(-33.799444,151.295888),src='video',note='Seen in the 15 Dec 2026 survey video')
 # earlier depth soundings, zero tide (word centres)
 for d,(x0,y0,x1,y1) in [('12',(1689,455,1733,486)),('7.8',(726,1060,773,1087)),('8.7',(1097,1285,1143,1312)),('8',(1178,1323,1209,1350)),('7',(751,1417,782,1444)),
     ('7.5',(1242,1221,1289,1248)),('8.3',(1195,1278,1242,1305)),('8.8',(1243,994,1290,1022)),('5',(1326,928,1356,955)),('8',(1206,1053,1236,1080)),('13',(1332,587,1376,618)),
     ('10.5',(1181,776,1244,807)),('6.5',(1471,847,1521,878)),('16',(2133,315,2160,340)),('18',(2420,362,2447,387))]:
     P('olddepths',d+' m',ll((x0+x1)/2,(y0+y1)/2),depth=float(d))
 # area names
-for nm,(x,y) in [('Goggles Graveyard',(905,345)),('Deep reef',(1035,598)),('Weedyland',(1400,383)),('Yeet reef',(2015,287)),('Barren boulders',(1550,1032)),
+for nm,(x,y) in [('Deep reef',(1035,598)),('Weedyland',(1400,383)),('Yeet reef',(2015,287)),('Barren boulders',(1550,1032)),
                  ('Reef, mostly covered by kelp',(2200,543)),('Cabbage Tree Bay Aquatic Reserve',(750,905))]:
     P('names',nm,ll(x,y))
+feats.append({'type':'Feature','geometry':{'type':'Point','coordinates':[151.2954429, -33.7969446]},'properties':{'layer':'names','name':'Goggles Graveyard','dir':'left'}})
 json.dump({'type':'FeatureCollection','features':feats},open('ctb_points.geojson','w'))
 print(len(feats),'points')
