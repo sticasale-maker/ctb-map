@@ -29,6 +29,13 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
 .dep.old{color:#5a2a6a}
 .leaflet-tooltip.lbl:before,.leaflet-tooltip.dep:before{display:none}
 @media(max-width:600px){.panel{display:none;top:52px;right:8px;left:8px;width:auto}.panel.open{display:block}#tog{display:block}}
+.mbtn{background:#fff;border:0;border-radius:6px;padding:6px 10px;font-weight:700;color:#0d2b3a;box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer}
+.mbtn.on{background:#e8175d;color:#fff}
+.mbox{background:rgba(255,255,255,.95);border-radius:8px;padding:6px 9px;margin-top:6px;font-size:12px;box-shadow:0 1px 5px rgba(0,0,0,.3);display:none;max-width:220px}
+.mbox b{font-size:15px}.mbox button{border:0;border-radius:5px;padding:3px 8px;margin:4px 4px 0 0;font-weight:600;cursor:pointer;background:#ddd}
+.mlbl{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;background:#0d2b3a;color:#fff;border:0;border-radius:4px;font:600 11px ui-monospace,Consolas,monospace;padding:1px 5px;box-shadow:none}
+.measuring .leaflet-marker-icon,.measuring .leaflet-interactive{pointer-events:none!important}
+.measuring #map,.measuring .leaflet-container{cursor:crosshair}
 </style></head><body>
 <div id="map"></div>
 <button id="tog" onclick="document.querySelector('.panel').classList.toggle('open')">Layers</button>
@@ -106,7 +113,37 @@ const pins=L.layerGroup().addTo(map);
 function copyText(t,btn){const done=()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1500)};
   if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,()=>fallback());else fallback();
   function fallback(){const ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}}
+// ---- measure: click points to get leg and total distances, with compass bearings
+const DECL=12.8;                       // magnetic declination at Sydney, 2026, degrees east
+const brg=(a,b)=>{const r=Math.PI/180,f1=a.lat*r,f2=b.lat*r,dl=(b.lng-a.lng)*r;
+  return (Math.atan2(Math.sin(dl)*Math.cos(f2),Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl))/r+360)%360};
+const d3=x=>String(Math.round(x)%360).padStart(3,'0');
+const mfmt=m=>m<1000?m.toFixed(m<10?1:0)+' m':(m/1000).toFixed(2)+' km';
+let measuring=false,mpts=[];const mlay=L.layerGroup().addTo(map);
+const MCtl=L.Control.extend({options:{position:'topleft'},onAdd(){
+  const d=L.DomUtil.create('div');L.DomEvent.disableClickPropagation(d);
+  d.innerHTML='<button class="mbtn" title="Measure distances">&#128207; Measure</button><div class="mbox"></div>';
+  this.b=d.firstChild;this.box=d.lastChild;this.b.onclick=()=>setMeasure(!measuring);return d}});
+const mctl=new MCtl().addTo(map);
+function setMeasure(on){measuring=on;document.body.classList.toggle('measuring',on);mctl.b.classList.toggle('on',on);
+  mctl.b.innerHTML=on?'&#10003; Done measuring':'&#128207; Measure';if(on){mpts=[];mlay.clearLayers()}drawM()}
+function drawM(){mlay.clearLayers();let tot=0;
+  mpts.forEach((p,i)=>{L.circleMarker(p,{radius:5,color:'#fff',weight:2,fillColor:'#e8175d',fillOpacity:1,interactive:false}).addTo(mlay);
+    if(i){const a=mpts[i-1],d=map.distance(a,p);tot+=d;const t=brg(a,p);
+      L.polyline([a,p],{color:'#e8175d',weight:3,dashArray:'6 5',interactive:false}).addTo(mlay);
+      L.marker([(a.lat+p.lat)/2,(a.lng+p.lng)/2],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:null,
+        html:'<span class="mlbl">'+mfmt(d)+' · '+d3((t-DECL+360)%360)+'° mag</span>'})}).addTo(mlay)}});
+  const box=mctl.box;
+  if(!measuring&&mpts.length<2){box.style.display='none';return}
+  box.style.display='block';
+  box.innerHTML=mpts.length<2?'Click on the map to place points.':
+    '<b>'+mfmt(tot)+'</b> '+(mpts.length>2?'total, '+(mpts.length-1)+' legs':'')+
+    (mpts.length==2?'<br>Bearing '+d3((brg(mpts[0],mpts[1])-DECL+360)%360)+'° magnetic ('+d3(brg(mpts[0],mpts[1]))+'° true)':'')+
+    '<br><button class="mu">Undo</button><button class="mc">Clear</button>';
+  const u=box.querySelector('.mu'),c=box.querySelector('.mc');
+  if(u)u.onclick=ev=>{L.DomEvent.stop(ev);mpts.pop();setTimeout(drawM)};if(c)c.onclick=ev=>{L.DomEvent.stop(ev);mpts=[];setTimeout(drawM)}}
 map.on('click',e=>{
+  if(measuring){mpts.push(e.latlng);showC(e.latlng);drawM();return}
   const ll=e.latlng,t=fmt(ll);showC(ll);
   const m=L.marker(ll,{icon:L.divIcon({className:'',iconSize:[14,14],html:'<div style="width:14px;height:14px;border-radius:50%;background:#e8175d;border:2px solid #fff;box-shadow:0 0 4px #000;box-sizing:border-box"></div>'})}).addTo(pins);
   m.bindTooltip(t,{permanent:true,direction:'right',offset:[8,0],className:'pinlbl'});
