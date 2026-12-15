@@ -43,6 +43,15 @@ out=np.zeros_like(cls); best=np.zeros(cls.shape,np.float32)
 for i in range(1,6):
     sm=nd.uniform_filter((cls==i).astype(np.float32),25); m=sm>best; out[m]=i; best[m]=sm[m]
 rf=nd.binary_opening(cls==2,iterations=2); cls=out; cls[rf]=2; cls[land]=6
+# owner 16 Dec 2026: the eastern fringe around the Pocillopora transect is barren boulders
+lf,nf=nd.label(cls==3)
+for i in range(1,nf+1):
+    if np.nonzero(lf==i)[1].min()/S>2100: cls[lf==i]=5
+# owner 16 Dec 2026: barren boulders reach the blue line drawn from The Big Cube round to the east reef
+bl=json.load(open('boulder_line_pt.json'))
+ring=np.array([[x*S,y*S] for x,y in bl]+[[bl[-1][0]*S,1150*S],[bl[0][0]*S,1150*S]],np.int32)
+pm=np.zeros(cls.shape,np.uint8); cv2.fillPoly(pm,[ring],1)
+cls[(pm>0)&np.isin(cls,[1,3])]=5
 np.save('cls_clean.npy',cls)
 excl=np.zeros(cls.shape,bool)
 names={2:('reef','Reef'),3:('fringe','Reef fringe'),4:('shore','Shallow rocky reef'),5:('boulders','Barren boulders')}
