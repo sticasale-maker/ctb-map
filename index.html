@@ -82,7 +82,6 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   add('lines','Depths from earlier surveys',old,'#5a2a6a');
   add('lines','Aquatic reserve boundary',L.geoJSON(zf('reserve'),{style:{color:'#ee008c',weight:3,dashArray:'8 8'}}),'#ee008c');
   add('lines','8 m line, low and high tide (earlier)',L.geoJSON(zf('line8'),{style:{color:'#2e3191',weight:2,dashArray:'5 6'}}),'#2e3191',false);
-  add('lines','Weedyland (seadragons)',L.geoJSON(zf('weedyland'),{style:{color:'#2e3191',weight:3,fill:false}}),'#2e3191');
   add('lines','Goggles Graveyard',L.geoJSON(zf('goggles'),{style:{color:'#ed1c24',weight:2,fill:false}}),'#ed1c24');
   const pin=f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:ico('#f6a',10)}).bindTooltip(f.properties.name);
   add('lines','Pocillopora transect and pins',L.layerGroup([L.geoJSON(zf('pocillopora'),{style:{color:'#ed1c24',weight:2}}),...pf('pocillopora').features.map(pin)]),'#ff66aa');
