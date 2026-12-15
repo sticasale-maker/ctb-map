@@ -1,0 +1,321 @@
+{
+"type": "FeatureCollection",
+"asof": "2026-12-16",
+"features": [
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.29714,
+-33.79681
+]
+},
+"properties": {
+"date": "2025-12-23",
+"id": "531",
+"sex": "Male",
+"eggs": false,
+"count": 1,
+"depth": 15.0,
+"resight": true,
+"gps": true,
+"juv": false
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.29714,
+-33.79681
+]
+},
+"properties": {
+"date": "2025-12-23",
+"id": "654",
+"sex": "Male",
+"eggs": false,
+"count": 1,
+"depth": 15.0,
+"resight": false,
+"gps": true,
+"juv": false
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.29693,
+-33.79711
+]
+},
+"properties": {
+"date": "2025-12-23",
+"id": "668",
+"sex": "Male",
+"eggs": false,
+"count": 1,
+"depth": 14.0,
+"resight": false,
+"gps": true,
+"juv": false
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.29682,
+-33.79703
+]
+},
+"properties": {
+"date": "2025-12-23",
+"id": "710",
+"sex": "Male",
+"eggs": false,
+"count": 1,
+"depth": 13.0,
+"resight": false,
+"gps": true,
+"juv": false
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.3021,
+-33.79836
+]
+},
+"properties": {
+"date": "2025-12-25",
+"id": "713",
+"sex": "Male",
+"eggs": false,
+"count": 1,
+"depth": 23.0,
+"resight": false,
+"gps": false,
+"juv": false
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.30207,
+-33.79837
+]
+},
+"properties": {
+"date": "2025-12-25",
+"id": null,
+"sex": "Unknown",
+"eggs": false,
+"count": 1,
+"depth": 23.0,
+"resight": false,
+"gps": true,
+"juv": false
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.30191,
+-33.7982
+]
+},
+"properties": {
+"date": "2025-12-30",
+"id": "716",
+"sex": "Male",
+"eggs": false,
+"count": 1,
+"depth": 23.0,
+"resight": false,
+"gps": true,
+"juv": false
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.30168,
+-33.79431
+]
+},
+"properties": {
+"date": "2026-01-10",
+"id": "722",
+"sex": "Male",
+"eggs": false,
+"count": 1,
+"depth": 22.0,
+"resight": false,
+"gps": false,
+"juv": false
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.29977,
+-33.79655
+]
+},
+"properties": {
+"date": "2026-03-19",
+"id": "715",
+"sex": "Female",
+"eggs": false,
+"count": 1,
+"depth": 19.0,
+"resight": false,
+"gps": true,
+"juv": false
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.301,
+-33.7916
+]
+},
+"properties": {
+"date": "2026-06-20",
+"id": "751",
+"sex": "Male",
+"eggs": false,
+"count": 1,
+"depth": 22.0,
+"resight": false,
+"gps": true,
+"juv": false
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.30204,
+-33.79099
+]
+},
+"properties": {
+"date": "2026-06-20",
+"id": "752",
+"sex": "Male",
+"eggs": false,
+"count": 1,
+"depth": 23.0,
+"resight": false,
+"gps": false,
+"juv": false
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.30179,
+-33.79105
+]
+},
+"properties": {
+"date": "2026-06-20",
+"id": "753",
+"sex": "Male",
+"eggs": false,
+"count": 1,
+"depth": 23.0,
+"resight": false,
+"gps": false,
+"juv": false
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.30197,
+-33.79104
+]
+},
+"properties": {
+"date": "2026-06-20",
+"id": "754",
+"sex": "Female",
+"eggs": false,
+"count": 1,
+"depth": 23.0,
+"resight": false,
+"gps": false,
+"juv": false
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.3019,
+-33.791
+]
+},
+"properties": {
+"date": "2026-06-20",
+"id": "755",
+"sex": "Male",
+"eggs": false,
+"count": 1,
+"depth": 23.0,
+"resight": false,
+"gps": true,
+"juv": false
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+151.30314,
+-33.797014
+]
+},
+"properties": {
+"date": "2026-07-26",
+"id": "778",
+"sex": "Juvenile",
+"eggs": false,
+"count": 1,
+"depth": 24.0,
+"resight": false,
+"gps": false,
+"juv": true
+}
+}
+]
+}

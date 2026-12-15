@@ -98,6 +98,19 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   add('points','Objects and wrecks',pt('objects','#ffd400','x'),'#ffd400');
   add('points','Acoustic receivers',pt('receivers','#00aeef'),'#00aeef');
   add('points','Truck tyres',pt('tyres','#333'),'#333',false);
+  // weedy seadragon sightings, last 12 months; sightings within 4 m share one marker
+  fetch('data/weedies.geojson').then(r=>r.json()).then(W=>{
+    const grp=[];W.features.forEach(f=>{const ll=L.latLng(f.geometry.coordinates[1],f.geometry.coordinates[0]);
+      const g=grp.find(g=>g.ll.distanceTo(ll)<4);g?g.f.push(f):grp.push({ll,f:[f]})});
+    const dfmt=d=>new Date(d+'T00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
+    const lay=L.layerGroup(grp.map(g=>{const n=g.f.reduce((a,f)=>a+f.properties.count,0),gps=g.f.some(f=>f.properties.gps),mixed=gps&&!g.f.every(f=>f.properties.gps),s=n>1?20:15;
+      const m=L.marker(g.ll,{icon:L.divIcon({className:'',iconSize:[s,s],html:`<div style="width:${s}px;height:${s}px;border-radius:50%;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 3px #000;background:${gps?'#ff7a1a':'rgba(255,122,26,.35)'};font:700 11px/${s-4}px system-ui;color:#fff;text-align:center;text-shadow:0 0 2px #000">${n>1?n:''}</div>`})});
+      m.bindTooltip(n>1?n+' weedy seadragons':'Weedy seadragon',{direction:'right',offset:[8,0]});
+      m.bindPopup('<b>Weedy seadragon'+(n>1?'s ('+n+')':'')+'</b>'+g.f.map(f=>{const p=f.properties;
+        return '<br>'+dfmt(p.date)+' · '+(p.juv?'Juvenile':p.sex)+(p.id?' #'+p.id:'')+(p.count>1?' ×'+p.count:'')+(p.eggs?', with eggs':'')+(p.depth?' · '+p.depth+' m':'')+(p.resight?' · seen before':'')+(mixed?' <small>('+(p.gps?'GPS':'est.')+')</small>':'')}).join('')+
+        (mixed?'':'<br><small>'+(gps?'GPS position':'Position estimated from the map')+'</small>'));return m}));
+    add('points','Weedy seadragons (last 12 months)',lay,'#ff7a1a');
+  }).catch(()=>{});
   add('points','Place names',L.layerGroup(pf('names').features.map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'',iconSize:[0,0]})}).bindTooltip(f.properties.name,{permanent:true,direction:f.properties.dir||'center',offset:f.properties.dir?[-4,0]:[0,0],className:'lbl area'}))),null);
   map.fitBounds([[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],{padding:[0,0]});
 });
