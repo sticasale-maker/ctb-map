@@ -115,13 +115,14 @@ def boulderbed(mask,dens,rmin,rmax,seed):
     rr=np.random.default_rng(seed+3); urch=(rr.random((Hp,Wp))<0.0015)&(h<0.3)
     urch=nd.binary_dilation(urch,iterations=1); col[urch]=np.array([22,18,26],np.float32)
     return col,h
-bo,_=boulderbed(BO,0.22,1.0,2.4,51)
+import boulders2                                             # owner's photos 16 Dec 2026: packed rounded boulders, thinning onto sand
+bo,bo_a,_=boulders2.field(BO,RES,seed=51,sand=sand)
 sc,hsc=boulderbed(SC,0.15,0.5,1.5,71)                      # scattered boulders on sand, about 20% cover
 kg=np.array([[96,112,50],[78,98,42],[118,124,58],[66,86,40]],np.float32)[(noise(0.8,2,72)*4).astype(int).clip(0,3)]
 spk=(noise(0.25,1,73)>0.55)[...,None]; kg=np.where(spk,kg*1.25+np.array([20,18,0],np.float32),kg)   # kelp growing on the boulders
 hs_sc=hill(cv2.GaussianBlur(hsc,(0,0),1.0),z=5); sc=kg*(0.4+0.8*hs_sc)[...,None]
 isb=hsc>0.05; print('scattered cover %.0f%%'%(100*isb[SC].mean()))
-bo=np.where(SC[...,None],sc,bo); ba=np.where(SC,soft(SC,0.3)*isb,soft(BO,0.3))
+bo=np.where(SC[...,None],sc,bo); ba=np.where(SC,soft(SC,0.3)*isb,bo_a)
 save('boulders',tint(bo*(1-0.3*drop)[...,None]),ba*shorefade)
 # ---- 5 reef fringe: sand with scattered rocks
 fr,h=boulderbed(FR,0.08,0.3,1.0,61)
