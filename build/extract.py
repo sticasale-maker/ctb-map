@@ -82,6 +82,9 @@ def _pt(lon,lat):
     e=(lon-_gg['lon0'])*_gg['kx']-_gg['tx']; n=(lat-_gg['lat0'])*_gg['ky']-_gg['ty']; return ((_gg['a']*e+_gg['b']*n)/_dd*S,(_gg['b']*e-_gg['a']*n)/_dd*S)
 _box=np.array([_pt(lo,la) for lo,la in [(151.2957,-33.7985),(151.2966,-33.7985),(151.2966,-33.7994),(151.2957,-33.7994)]],np.int32)
 _bm=np.zeros(cls.shape,np.uint8); cv2.fillPoly(_bm,[_box],1)
+# owner 17 Dec 2026: carry it round the south edge of the boulders to the headland
+_box2=np.array([_pt(lo,la) for lo,la in [(151.2962,-33.7993),(151.2978,-33.7993),(151.2978,-33.8001),(151.2962,-33.8001)]],np.int32)
+cv2.fillPoly(_bm,[_box2],1)
 _ds=nd.distance_transform_edt(~np.isin(cls,[1,4]))*_mpp
 cls[(_bm>0)&(((cls==5)&(_ds<=8))|(cls==4))]=2
 print('west-edge kelp band px',int(((_bm>0)&(cls==2)&(_ds<=8)).sum()))
