@@ -34,6 +34,14 @@ _px=np.c_[(_bl[:,0]-W_)*KX/RES,(N_-_bl[:,1])*KY/RES]
 _poly=np.vstack([_px,_px[::-1]-[100,0]]).astype(np.int32)          # the line plus a copy 20 m west of it
 _pm=np.zeros(Z.shape,np.uint8); cv2.fillPoly(_pm,[_poly],1)
 print('east boulders -> kelp px',int(((_pm>0)&(Z==5)).sum())); Z[(_pm>0)&(Z==5)]=2
+# owner 17 Dec 2026: north boulder edge and deep-reef trim read from the Jul 2026 aerial
+_AE=json.load(open('aerial_edits_2026-07.json'))
+def _pp(a): a=np.array(a); return np.c_[(a[:,0]-W_)*KX/RES,(N_-a[:,1])*KY/RES]
+_nb=_pp(_AE['north_boulder_edge']); _poly=np.vstack([_nb,_nb[::-1]-[0,200]]).astype(np.int32)   # line plus a copy 40 m north
+_pm=np.zeros(Z.shape,np.uint8); cv2.fillPoly(_pm,[_poly],1)
+print('north boulders -> kelp px',int(((_pm>0)&(Z==5)).sum())); Z[(_pm>0)&(Z==5)]=2
+_pm=np.zeros(Z.shape,np.uint8); cv2.fillPoly(_pm,[_pp(_AE['deepreef_trim']).astype(np.int32)],1)
+print('deep reef -> sand px',int(((_pm>0)&(Z==2)).sum())); Z[(_pm>0)&(Z==2)]=1
 kelpx=ll(1450,800)[0]
 lab,nl=nd.label(Z==2); cx=nd.mean(LO,lab,range(1,nl+1))
 _l2=np.array(json.load(open('boulder_line2_lonlat.json'))); _B=json.load(open('tex_bounds.json'))
