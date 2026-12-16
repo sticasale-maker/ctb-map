@@ -1,3 +1,4 @@
+import math
 import json,pickle,numpy as np,cv2
 from scipy import ndimage as nd
 G=json.load(open('georef_gps.json'))
@@ -52,6 +53,29 @@ bl=json.load(open('boulder_line_pt.json'))
 ring=np.array([[x*S,y*S] for x,y in bl]+[[bl[-1][0]*S,1150*S],[bl[0][0]*S,1150*S]],np.int32)
 pm=np.zeros(cls.shape,np.uint8); cv2.fillPoly(pm,[ring],1)
 cls[(pm>0)&np.isin(cls,[1,3])]=5
+# owner 16 Dec 2026 (2): barren boulders reach the blue line from The Big Cube up to The Dragon Tooth (35 m band on the boulder side)
+b2=np.array(json.load(open('boulder_line2_pt.json')))*S      # the line itself, in grid px
+gg=json.load(open('georef_gps.json')); mpp=math.sqrt(gg['a']**2+gg['b']**2)/S   # metres per grid px
+def to_px(lon,lat):
+    e=(lon-gg['lon0'])*gg['kx']-gg['tx']; n=(lat-gg['lat0'])*gg['ky']-gg['ty']; dd=gg['a']**2+gg['b']**2
+    return np.array([(gg['a']*e+gg['b']*n)/dd,(gg['b']*e-gg['a']*n)/dd])*S
+ln=np.ones(cls.shape,np.uint8); cv2.polylines(ln,[b2.astype(np.int32)],False,0,1)
+dist,(iy,ix)=nd.distance_transform_edt(ln,return_indices=True)
+tg=np.gradient(b2,axis=0); tg/=np.linalg.norm(tg,axis=1)[:,None]
+lp=np.argwhere(ln==0)                                           # line pixels (y,x)
+kk=np.argmin(((b2[None,:,:]-lp[:,None,::-1])**2).sum(2),1)
+TX=np.zeros(cls.shape,np.float32); TY=np.zeros(cls.shape,np.float32)
+TX[lp[:,0],lp[:,1]]=tg[kk,0]; TY[lp[:,0],lp[:,1]]=tg[kk,1]
+YY,XX=np.indices(cls.shape)
+cr=TX[iy,ix]*(YY-iy)-TY[iy,ix]*(XX-ix); del YY,XX
+sx,sy=to_px(151.296793,-33.798058).astype(int)                 # Stargazer Rock is on the boulder side
+side=np.sign(cr[sy,sx])
+band=(dist*mpp<=35)&(np.sign(cr)==side)
+# stop at the line's ends: the nearest line point must not be an end vertex (no caps)
+endk=np.zeros(cls.shape,bool); endk[lp[:,0],lp[:,1]]=(kk==0)|(kk==len(b2)-1)
+band&=~endk[iy,ix]
+cls[band&np.isin(cls,[1,2,3])]=5
+print('boulder line 2 px',int((band&np.isin(cls,[5])).sum()))
 # owner 16 Dec 2026: scattered boulders (~20% cover) on sand around Sarah's outboard
 sp=json.load(open('scattered_pt.json'))
 pm=np.zeros(cls.shape,np.uint8); cv2.fillPoly(pm,[np.array([[x*S,y*S] for x,y in sp],np.int32)],1)

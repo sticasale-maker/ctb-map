@@ -21,7 +21,11 @@ I=np.clip((PY*1.5).astype(int),0,cls.shape[0]-1); J=np.clip((PX*1.5).astype(int)
 Z=cls[I,J]; del I,J
 kelpx=ll(1450,800)[0]
 lab,nl=nd.label(Z==2); cx=nd.mean(LO,lab,range(1,nl+1))
-REEF=np.isin(lab,1+np.flatnonzero(np.array(cx)>kelpx)); DEEP=(Z==2)&~REEF; FR=Z==3; SH=Z==4; BO=Z==5; LAND=Z==6; SC=Z==7
+_l2=np.array(json.load(open('boulder_line2_lonlat.json'))); _B=json.load(open('tex_bounds.json'))
+_lm=np.ones((Hp,Wp),np.uint8); cv2.polylines(_lm,[np.c_[(_l2[:,0]-_B['W'])/(_B['E']-_B['W'])*Wp,(_B['N']-_l2[:,1])/(_B['N']-_B['S'])*Hp].astype(np.int32)],False,0,1)
+_near=cv2.distanceTransform(_lm,cv2.DIST_L2,5)*RES<15          # kelp strip cut by the 16 Dec boulder line stays kelp
+_nk=set(np.unique(lab[_near&(lab>0)]))
+REEF=np.isin(lab,[i for i in range(1,nl+1) if cx[i-1]>kelpx or i in _nk]); DEEP=(Z==2)&~REEF; FR=Z==3; SH=Z==4; BO=Z==5; LAND=Z==6; SC=Z==7
 dl=(nd.distance_transform_edt(~LAND)*RES).astype(np.float32)
 D=np.load('depthfield.npy').astype(np.float32); D=np.clip(D,0,1)
 # ---- aerial (raw + painted) into this grid
