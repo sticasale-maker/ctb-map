@@ -49,7 +49,7 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
  <h2>Survey Dec 2026</h2><div id="g-survey"></div>
  <h2>Lines and areas</h2><div id="g-lines"></div>
  <h2>Things to find</h2><div id="g-points"></div>
- <div class="note">Depths are below chart datum (zero tide). Positions: GPS where published on viz.net.au, otherwise from the hand-drawn map (a few metres). Not for navigation. Aerial imagery © Spatial Services NSW. Reserve boundary © NSW DPIRD (CC BY 4.0). CC BY-NC-ND.</div>
+ <div class="note">Depths are below chart datum (zero tide). Positions: GPS where published on viz.net.au, otherwise from the hand-drawn map (a few metres). Not for navigation. Aerial imagery © Spatial Services NSW. Reserve boundary © NSW DPIRD (CC BY 4.0). Streets and buildings © OpenStreetMap contributors (ODbL). CC BY-NC-ND.</div>
 </div>
 <script>
 const map=L.map('map',{zoomSnap:0.25,maxZoom:22,attributionControl:true}).setView([-33.7983,151.2958],18);
@@ -58,7 +58,7 @@ const aerial=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/publi
 
 
 const T=(n,o)=>L.tileLayer('tiles/'+n+'/{z}/{x}/{y}.webp',Object.assign({minZoom:15,maxZoom:22,maxNativeZoom:20,bounds:[[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],errorTileUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='},o||{}));
-const illus=T('painted',{attribution:'Illustration from imagery © Spatial Services NSW'});
+const illus=T('painted',{attribution:'Illustration from imagery © Spatial Services NSW and © OpenStreetMap contributors'});
 const tex={seabed:T('seabed'),deepreef:T('deepreef'),kelp:T('kelp'),shore:T('shore'),fringe:T('fringe'),boulders:T('boulders'),seagrass:T('seagrass')};
 let bg=illus.addTo(map);
 document.querySelectorAll('input[name=bg]').forEach(r=>r.onchange=()=>{map.removeLayer(bg);bg=(r.value==='aerial'?aerial:illus).addTo(map);bg.bringToBack();});
