@@ -111,8 +111,9 @@ def kelpbed(mask,dens,palette,rock,seed,rmin=0.5,rmax=0.85,cover=1.0):
     return out*(0.55+0.6*Hs)[...,None]*(1-0.25*drop)[...,None]
 kelp=kelpbed(REEF,1.6,[[176,132,52],[160,118,44],[190,148,62],[145,108,40]],[70,66,48],21)
 save('kelp',tint(kelp),soft(REEF,0.3)*shorefade)
-shore=kelpbed(SH,1.6,[[160,128,50],[132,120,52],[150,140,64]],[104,112,72],31,0.3,0.5,cover=0.7)
-save('shore',tint(shore),soft(SH,0.3)*shorefade)
+# owner 17 Dec 2026: shallow reef darker so the Bower fingers stand out against the sand
+shore=kelpbed(SH,1.6,[[112,104,44],[94,96,44],[122,112,52]],[64,72,48],31,0.3,0.5,cover=0.85)
+save('shore',tint(shore),soft(SH,0.3)*np.clip((dl-1.0)/3.0,0,1)**1.3)
 # ---- 3 deep reef: blue-grey rock, sparse kelp, sponges
 deep=kelpbed(DEEP,1.2,[[150,116,48],[130,104,46]],[92,100,100],41,cover=0.5)
 d,dx,dy,R,ph,cv_=cells(DEEP,0.25,0.12,0.3,43)
