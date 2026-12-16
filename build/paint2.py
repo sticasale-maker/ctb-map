@@ -113,6 +113,9 @@ def boulderbed(mask,dens,rmin,rmax,seed):
     return col,h
 bo,_=boulderbed(BO,0.22,1.0,2.4,51)
 sc,hsc=boulderbed(SC,0.15,0.5,1.5,71)                      # scattered boulders on sand, about 20% cover
+kg=np.array([[96,112,50],[78,98,42],[118,124,58],[66,86,40]],np.float32)[(noise(0.8,2,72)*4).astype(int).clip(0,3)]
+spk=(noise(0.25,1,73)>0.55)[...,None]; kg=np.where(spk,kg*1.25+np.array([20,18,0],np.float32),kg)   # kelp growing on the boulders
+hs_sc=hill(cv2.GaussianBlur(hsc,(0,0),1.0),z=5); sc=kg*(0.4+0.8*hs_sc)[...,None]
 isb=hsc>0.05; print('scattered cover %.0f%%'%(100*isb[SC].mean()))
 bo=np.where(SC[...,None],sc,bo); ba=np.where(SC,soft(SC,0.3)*isb,soft(BO,0.3))
 save('boulders',tint(bo*(1-0.3*drop)[...,None]),ba*shorefade)
