@@ -130,7 +130,14 @@ const fmt=ll=>ll.lat.toFixed(6)+', '+ll.lng.toFixed(6);
 const ddm=(v,p,n)=>{const a=Math.abs(v),d=Math.floor(a),m=(a-d)*60;return d+'\u00b0 '+m.toFixed(3)+"' "+(v<0?n:p)};
 const CoordBox=L.Control.extend({options:{position:'bottomleft'},onAdd(){const d=L.DomUtil.create('div','coord');d.innerHTML='<small>Move over the map, click to drop a pin</small>';this._d=d;return d}});
 const cbox=new CoordBox().addTo(map);
-const showC=ll=>{cbox._d.innerHTML=fmt(ll)+'<small>'+ddm(ll.lat,'N','S')+'  '+ddm(ll.lng,'E','W')+'</small>'};
+// owner 17 Dec 2026: depth under the cursor, interpolated from the NSW 2018 survey grid (zero tide)
+let DG=null;fetch('data/depth_seed2018.json').then(r=>r.json()).then(J=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=J.w;c.height=J.h;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);J.px=x.getImageData(0,0,J.w,J.h).data;DG=J};im.src='data/depth_seed2018.png'});
+function depthAt(ll){if(!DG)return null;const fx=(ll.lng-DG.W)/(DG.E-DG.W)*DG.w-.5,fy=(DG.N-ll.lat)/(DG.N-DG.S)*DG.h-.5;
+  const x0=Math.floor(fx),y0=Math.floor(fy);if(x0<0||y0<0||x0+1>=DG.w||y0+1>=DG.h)return null;
+  const g=(x,y)=>DG.px[(y*DG.w+x)*4],v=[g(x0,y0),g(x0+1,y0),g(x0,y0+1),g(x0+1,y0+1)];if(v.some(q=>q===DG.nodata))return null;
+  const tx=fx-x0,ty=fy-y0;return((v[0]*(1-tx)+v[1]*tx)*(1-ty)+(v[2]*(1-tx)+v[3]*tx)*ty)*DG.scale}
+const showC=ll=>{const d=depthAt(ll);cbox._d.innerHTML=fmt(ll)+(d!=null&&d>=0.5?' &nbsp;<b>~'+d.toFixed(1)+' m</b>':'')+'<small>'+ddm(ll.lat,'N','S')+'  '+ddm(ll.lng,'E','W')+(d!=null&&d>=0.5?' · depth at zero tide, NSW 2018 survey':'')+'</small>'};
 map.on('mousemove',e=>showC(e.latlng));
 const pins=L.layerGroup().addTo(map);
 function copyText(t,btn){const done=()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1500)};
