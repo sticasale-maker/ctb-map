@@ -20,7 +20,6 @@ P('objects','Sarah (Yamaha 15 HP outboard)',gps(-33.797003,151.296911),src='GPS'
 P('objects','The Dragon Tooth',ll(1606,784),src='map',pic=True,depth='6 m')
 P('objects','Motorbike 3 (20 m NE of pipes)',ll(809,1437),src='map')
 P('objects','Concrete pipes',ll(747,1461),src='map')
-P('objects','Plastic pipe',ll(1140,986),src='map')
 P('receivers','Acoustic receiver 2',ll(809,1131),src='map')
 P('receivers','Acoustic receiver 3',ll(764,1384),src='map')
 P('receivers','Acoustic receiver 4',ll(710,1070),src='map')
