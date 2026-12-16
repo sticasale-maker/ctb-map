@@ -1,0 +1,11 @@
+{
+ "W": 151.2912,
+ "E": 151.2988,
+ "S": -33.8012,
+ "N": -33.7978,
+ "w": 7030,
+ "h": 3759,
+ "res": 0.1,
+ "values": "0 outside, 1 traced area sand, 2 traced area reef",
+ "source": "Owner-supplied aerial dated Jul 2026 (credit on image: Google Earth, Image (c) 2026 Airbus); image not published, only this traced mask"
+}

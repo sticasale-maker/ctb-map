@@ -19,6 +19,21 @@ LO,LA=np.meshgrid(LON,LAT)
 cls=np.load('cls_clean.npy'); PX,PY=inv(LO,LA)
 I=np.clip((PY*1.5).astype(int),0,cls.shape[0]-1); J=np.clip((PX*1.5).astype(int),0,cls.shape[1]-1)
 Z=cls[I,J]; del I,J
+# owner 17 Dec 2026: south-shore reef traced at 0.1 m from the owner's Jul 2026 aerial (cracks and channels kept).
+# Traced reef -> shallow rocky reef; traced sand that was shore -> sand, or reef fringe within 8 m of land.
+_T=cv2.imread('shore_trace_2026-07.png',0); _TJ=json.load(open('shore_trace_2026-07.json'))
+_tj=((LO-_TJ['W'])/(_TJ['E']-_TJ['W'])*_TJ['w']).astype(np.int32); _ti=((_TJ['N']-LA)/(_TJ['N']-_TJ['S'])*_TJ['h']).astype(np.int32)
+_ok=(_tj>=0)&(_tj<_TJ['w'])&(_ti>=0)&(_ti<_TJ['h']); _tv=np.zeros(Z.shape,np.uint8); _tv[_ok]=_T[_ti[_ok],_tj[_ok]]; del _tj,_ti,_ok
+_dl=nd.distance_transform_edt(Z!=6)*RES
+_was=Z==4; Z[(_tv==2)&np.isin(Z,[1,3,4])]=4
+Z[(_tv==1)&_was&(_dl>8)]=1; Z[(_tv==1)&_was&(_dl<=8)]=3
+print('traced shore applied: reef px',int((_tv==2).sum()))
+# owner 17 Dec 2026: barren boulders start at the line read from the Jul 2026 aerial; boulders west of it are kelp
+_bl=np.array(json.load(open('boulder_edge_east_2026-07.json'))['line'])
+_px=np.c_[(_bl[:,0]-W_)*KX/RES,(N_-_bl[:,1])*KY/RES]
+_poly=np.vstack([_px,_px[::-1]-[100,0]]).astype(np.int32)          # the line plus a copy 20 m west of it
+_pm=np.zeros(Z.shape,np.uint8); cv2.fillPoly(_pm,[_poly],1)
+print('east boulders -> kelp px',int(((_pm>0)&(Z==5)).sum())); Z[(_pm>0)&(Z==5)]=2
 kelpx=ll(1450,800)[0]
 lab,nl=nd.label(Z==2); cx=nd.mean(LO,lab,range(1,nl+1))
 _l2=np.array(json.load(open('boulder_line2_lonlat.json'))); _B=json.load(open('tex_bounds.json'))

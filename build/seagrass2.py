@@ -3,7 +3,8 @@ from PIL import Image
 B=json.load(open('tex_bounds.json')); RES=B['res']; KX,KY=92505.2,110574.0
 Wp=round((B['E']-B['W'])*KX/RES); Hp=round((B['N']-B['S'])*KY/RES)
 LON=B['W']+(np.arange(Wp)+0.5)*RES/KX; LAT=B['N']-(np.arange(Hp)+0.5)*RES/KY
-SG='../sg/'; Zs=np.load(SG+'patches.npz'); RS=float(Zs['res']); box=Zs['box']; c=np.load(SG+'cover_single.npy').astype(np.float32); g=json.load(open('../osm/georef.json'))
+# owner 17 Dec 2026: big patch on the video edge (sg/videoedge.py), not the merged outline
+SG='../sg/'; Zs=np.load(SG+'patches.npz'); RS=float(Zs['res']); box=Zs['box']; c=np.load(SG+'cover_video.npy').astype(np.float32); g=json.load(open('../osm/georef.json'))
 X=(g['X0']+(LON-g['lon0'])*g['kx']-box[0])/RS-0.5; Y=(g['Y0']-(LAT-g['lat0'])*g['ky']-box[1])/RS-0.5
 MX,MY=np.meshgrid(X.astype(np.float32),Y.astype(np.float32))
 cov=cv2.GaussianBlur(cv2.remap(c,MX,MY,cv2.INTER_LINEAR,borderValue=0),(0,0),2)

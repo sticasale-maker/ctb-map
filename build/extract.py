@@ -88,6 +88,7 @@ cv2.fillPoly(_bm,[_box2],1)
 _ds=nd.distance_transform_edt(~np.isin(cls,[1,4]))*_mpp
 cls[(_bm>0)&(((cls==5)&(_ds<=8))|(cls==4))]=2
 print('west-edge kelp band px',int(((_bm>0)&(cls==2)&(_ds<=8)).sum()))
+# owner 17 Dec 2026: south-shore reef/sand line comes from build/shore_trace_2026-07.* and is applied in paint2.py at 0.2 m (finer than this grid)
 # owner 16 Dec 2026: scattered boulders (~20% cover) on sand around Sarah's outboard
 sp=json.load(open('scattered_pt.json'))
 pm=np.zeros(cls.shape,np.uint8); cv2.fillPoly(pm,[np.array([[x*S,y*S] for x,y in sp],np.int32)],1)

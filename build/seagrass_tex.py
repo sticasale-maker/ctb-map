@@ -4,7 +4,7 @@ from scipy import ndimage as nd
 exec(open('paint.py').read().split('# ---------- helpers')[0])          # canvas + raster()
 def save(name,rgb,alpha):
     a=np.clip(alpha*255,0,255).astype(np.uint8); Image.fromarray(np.dstack([np.clip(rgb,0,255).astype(np.uint8),a])).save('L_%s.png'%name,optimize=True); print('saved',name)
-SG='../sg/'; Zs=np.load(SG+'patches.npz'); RS=float(Zs['res']); box=Zs['box']; c=np.load(SG+'cover_single.npy'); g=json.load(open('../osm/georef.json'))
+SG='../sg/'; Zs=np.load(SG+'patches.npz'); RS=float(Zs['res']); box=Zs['box']; c=np.load(SG+'cover_video.npy'); g=json.load(open('../osm/georef.json'))
 LON=W_+(np.arange(Wp)+0.5)*RES/KX; LAT=N_-(np.arange(Hp)+0.5)*RES/KY
 X=g['X0']+(LON-g['lon0'])*g['kx']; Y=g['Y0']-(LAT-g['lat0'])*g['ky']
 MX,MY=np.meshgrid(((X-box[0])/RS-0.5).astype(np.float32),((Y-box[1])/RS-0.5).astype(np.float32))
