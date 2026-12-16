@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 130">
+  <!-- Overgrown motorbike frame on sand, after Marco Bordieri's photos (Dec 2026). Side view, about 2 m long, no wheels. -->
+  <defs>
+    <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.12" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5"/>
+    </filter>
+    <filter id="halo" x="-20%" y="-20%" width="140%" height="140%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="2.5" result="d"/>
+      <feFlood flood-color="#fff6d8" flood-opacity="0.9"/><feComposite in2="d" operator="in" result="h"/>
+      <feGaussianBlur in="h" stdDeviation="0.8" result="hb"/>
+      <feMerge><feMergeNode in="hb"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="enc" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7d4c5a"/><stop offset="0.55" stop-color="#4e2f38"/><stop offset="1" stop-color="#2c1f24"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="112" cy="116" rx="100" ry="7" fill="#000" opacity="0.18"/>
+  <g filter="url(#halo)">
+    <g filter="url(#rough)" stroke="url(#enc)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <!-- fork, raked forward, front axle stub in the sand -->
+      <path d="M163 30 L196 108" stroke-width="9"/>
+      <path d="M171 27 L204 104" stroke-width="7"/>
+      <!-- steering head -->
+      <path d="M160 22 L172 50" stroke-width="13"/>
+      <!-- top tube sloping back to the seat rails -->
+      <path d="M164 34 L118 48 L58 46 L22 40" stroke-width="9"/>
+      <!-- rear subframe down to the swingarm pivot -->
+      <path d="M60 46 L84 84" stroke-width="8"/>
+      <path d="M30 42 L84 84" stroke-width="6"/>
+      <!-- down tube and cradle under the engine -->
+      <path d="M166 44 L138 96 L92 100 L84 84" stroke-width="9"/>
+      <!-- swingarm to the rear axle, sunk in the sand -->
+      <path d="M84 84 L24 100" stroke-width="9"/>
+      <path d="M84 90 L26 106" stroke-width="6"/>
+    </g>
+    <!-- engine and gearbox block, heavily encrusted -->
+    <path filter="url(#rough)" d="M100 54 L132 52 Q142 56 140 70 L136 92 L98 96 Q90 88 92 70 Q92 56 100 54Z" fill="url(#enc)"/>
+    <!-- axle stubs -->
+    <circle cx="24" cy="102" r="6" fill="#3a2a2e"/><circle cx="200" cy="106" r="5.5" fill="#3a2a2e"/>
+  </g>
+  <!-- cylinder fins hint -->
+  <g stroke="#2a1d22" stroke-width="1.6" opacity="0.6"><path d="M104 62 L128 61"/><path d="M103 68 L130 67"/><path d="M102 74 L131 73"/></g>
+  <!-- purple coralline and red turf blotches -->
+  <g fill="#a2628c" opacity="0.8">
+    <circle cx="44" cy="43" r="3.5"/><circle cx="92" cy="47" r="3"/><circle cx="140" cy="42" r="3.5"/>
+    <circle cx="116" cy="84" r="4.5"/><circle cx="182" cy="66" r="3"/><circle cx="52" cy="94" r="3"/><circle cx="150" cy="80" r="3"/>
+  </g>
+  <!-- pale finger sponges with openings -->
+  <g fill="#dcd8c4" stroke="#8d8a78" stroke-width="0.8">
+    <rect x="128" y="30" width="6" height="14" rx="3"/><rect x="135" y="25" width="6" height="19" rx="3"/><rect x="142" y="31" width="5" height="12" rx="2.5"/>
+    <rect x="70" y="34" width="5" height="12" rx="2.5"/>
+  </g>
+  <g fill="#6c6858"><circle cx="131" cy="32.5" r="1.2"/><circle cx="138" cy="27.5" r="1.2"/><circle cx="144.5" cy="33.5" r="1.1"/><circle cx="72.5" cy="36.5" r="1.1"/></g>
+  <!-- young Ecklonia kelp growing at the base -->
+  <g fill="#b98b2e" stroke="#76571a" stroke-width="0.9">
+    <path d="M150 112 Q140 96 128 90 Q144 92 154 110Z"/>
+    <path d="M154 112 Q156 92 170 82 Q164 98 158 112Z"/>
+    <path d="M152 112 Q150 96 146 84 Q156 96 156 112Z"/>
+  </g>
+</svg>

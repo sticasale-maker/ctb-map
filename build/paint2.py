@@ -52,8 +52,16 @@ for _lo,_la in [(151.296037,-33.799013)]:                # owner 17 Dec 2026: re
     _j=int((_lo-_B['W'])/(_B['E']-_B['W'])*Wp); _i=int((_B['N']-_la)/(_B['N']-_B['S'])*Hp); _r=int(8/RES)
     _sub=lab[_i-_r:_i+_r,_j-_r:_j+_r]; _yy,_xx=np.ogrid[-_r:_r,-_r:_r]; _nk|=set(np.unique(_sub[(_yy**2+_xx**2<=_r*_r)&(_sub>0)]))
 print('kelp comps added near The Arch',len(_nk))
-REEF=np.isin(lab,[i for i in range(1,nl+1) if cx[i-1]>kelpx or i in _nk]); DEEP=(Z==2)&~REEF; FR=Z==3; SH=Z==4; BO=Z==5; LAND=Z==6; SC=Z==7
+REEF=np.isin(lab,[i for i in range(1,nl+1) if cx[i-1]>kelpx or i in _nk])
+# owner 17 Dec 2026: kelp patches round Motorbike 1 traced from the owner's drone photo (placed by hand in Google Earth)
+_BP=json.load(open('bike_patches_drone.json'))['polys']; _pm=np.zeros(Z.shape,np.uint8)
+for _q in _BP: cv2.fillPoly(_pm,[_pp(_q).astype(np.int32)],1)
+_pm=(_pm>0)&np.isin(Z,[1,3]); print('drone patches -> kelp px',int(_pm.sum())); Z[_pm]=2; REEF|=_pm
+DEEP=(Z==2)&~REEF; FR=Z==3; SH=Z==4; BO=Z==5; LAND=Z==6; SC=Z==7
 dl=(nd.distance_transform_edt(~LAND)*RES).astype(np.float32)
+_DJ=json.load(open(r'C:/Users/stica/repos/ctb-map/data/depth_seed2018.json')); _DP=cv2.imread(r'C:/Users/stica/repos/ctb-map/data/depth_seed2018.png',0)
+_dj=((LO-_DJ['W'])/(_DJ['E']-_DJ['W'])*_DJ['w']).astype(np.int32).clip(0,_DJ['w']-1); _di=((_DJ['N']-LA)/(_DJ['N']-_DJ['S'])*_DJ['h']).astype(np.int32).clip(0,_DJ['h']-1)
+DEP=_DP[_di,_dj].astype(np.float32)*0.1; DEP[_DP[_di,_dj]==255]=1.0; DEP=cv2.GaussianBlur(DEP,(0,0),5); del _dj,_di
 D=np.load('depthfield.npy').astype(np.float32); D=np.clip(D,0,1)
 # ---- aerial (raw + painted) into this grid
 import math as m
@@ -105,22 +113,49 @@ sand=sand*(1-0.45*drop)[...,None]
 seabed=tint(sand,0.05)
 save('seabed',seabed,shorefade)
 # ---- 2 kelp reef: Ecklonia rosettes on dark rock
-def kelpbed(mask,dens,palette,rock,seed,rmin=0.5,rmax=0.85,cover=1.0):
+def kelpbed(mask,dens,palette,rock,seed,rmin=0.5,rmax=0.85,cover=1.0,clump=None):
+    # clump=(patch size m, kelp share): kelp in clumps with barren rock between (owner 17 Dec 2026, from dive photos)
+    # kelp share follows the reserve's depth bands (NSW DPIRD habitat pages): 1-3 m low turf, coralline and small kelp;
+    # 3-5 m Sargassum and golden kelp mixed; 5-11 m golden kelp forest. clump[1] is the share at 5 m and deeper.
     d,dx,dy,R,ph,cv_=cells(mask,dens,rmin,rmax,seed)
+    if clump:
+        cn=noise(clump[0],3,seed+7); qs=np.linspace(0,1,201); u=np.interp(cn,np.quantile(cn[mask],qs),qs)
+        share=np.interp(DEP,[1.0,3.0,5.0],[0.2,0.4,clump[1]]); g=u-(1-share)
+        cm=np.clip(g*25+0.5,0,1); cover=np.clip(g*80+0.5,0,1)>cv_*0.999
     th=np.arctan2(dy,dx)+ph; r=d/R
     k=7+np.floor(cv_*3)
     petal=(0.5+0.5*np.cos(k*th))**0.7
-    frond=np.clip((petal*1.15-r)*5,0,1)*(r<1.15)*(cv_<cover)
+    frond=np.clip((petal*1.15-r)*5,0,1)*(r<1.15)*((cover) if clump else (cv_<cover))
     rib=np.clip(1-np.abs(np.sin(k*th/2))*6,0,1)*frond*(r<0.9)
     pal=np.array(palette,np.float32); ci=(cv_*len(pal)).astype(int)%len(pal); col=pal[ci]
     col=col*(0.75+0.35*(1-r)[...,None])+rib[...,None]*25
     rk=np.array(rock,np.float32)*(0.8+0.4*noise(1.5,3,seed+1))[...,None]
+    if clump:   # bare rock (owner's photos 17 Dec 2026): rounded boulders in the shallows, pink coralline, olive turf, urchin pits
+        bd,_,_,bR,_,bv=cells(mask,0.9,0.3,0.75,seed+20); bh=np.clip(1-(bd/bR)**2,0,1)**0.5
+        bhs=hill(cv2.GaussianBlur(bh,(0,0),1.0),z=5); shal=np.clip((4.5-DEP)/2.5,0.25,1)
+        rk=rk*(1-shal[...,None]*0.6+shal[...,None]*0.6*(0.45+0.8*bhs)[...,None])
+        pk=np.clip((noise(1.8,3,seed+12)-0.45)*3,0,1)*np.clip(bh*1.6,0.3,1)
+        pink=np.array([206,150,162],np.float32)*(0.85+0.3*noise(0.3,2,seed+15))[...,None]
+        rk=rk*(1-pk[...,None]*0.55)+pink*pk[...,None]*0.55
+        tf=np.clip((noise(1.2,3,seed+16)-0.4)*3,0,1)*np.clip(1.2-bh*1.4,0.2,1)
+        turf=np.array([108,96,54],np.float32)*(0.75+0.45*noise(0.25,2,seed+17))[...,None]
+        rk=rk*(1-tf[...,None]*0.7)+turf*tf[...,None]*0.7
+        rk*=(1-0.3*(noise(0.4,1,seed+13)>0.95))[...,None]
+        pal0=np.array(palette,np.float32).mean(0)*0.62               # shaded canopy under the fronds
+        under=pal0*(0.75+0.5*noise(0.7,3,seed+14))[...,None]
+        rk=rk*(1-cm[...,None])+under*cm[...,None]
+        # Sargassum tufts, mostly in the 2-6 m band
+        sd,sx,sy,sR,sph,sv=cells(mask,0.7,0.15,0.32,seed+30); sth=np.arctan2(sy,sx)+sph
+        band=np.interp(DEP,[1.0,2.0,4.0,6.5],[0.25,0.7,0.7,0.15]); on=sv<band*0.55
+        tuft=np.clip(((0.55+0.45*np.cos(11*sth))*1.2-sd/sR)*4,0,1)*on
+        sg=np.array([150,148,60],np.float32)*(0.8+0.4*(1-sd/sR))[...,None]
+        rk=rk*(1-tuft[...,None]*0.85)+sg*tuft[...,None]*0.85
     out=rk*(1-frond[...,None])+col*frond[...,None]
     return out*(0.55+0.6*Hs)[...,None]*(1-0.25*drop)[...,None]
-kelp=kelpbed(REEF,1.6,[[176,132,52],[160,118,44],[190,148,62],[145,108,40]],[70,66,48],21)
+kelp=kelpbed(REEF,1.6,[[176,132,52],[160,118,44],[190,148,62],[145,108,40]],[128,120,106],21,clump=(4,0.6))
 save('kelp',tint(kelp),soft(REEF,0.3)*shorefade)
 # owner 17 Dec 2026: shallow reef darker so the Bower fingers stand out against the sand
-shore=kelpbed(SH,1.6,[[112,104,44],[94,96,44],[122,112,52]],[64,72,48],31,0.3,0.5,cover=0.85)
+shore=kelpbed(SH,1.6,[[134,102,40],[116,90,36],[150,116,46]],[118,110,98],31,0.3,0.5,clump=(3,0.55))
 save('shore',tint(shore),soft(SH,0.3)*np.clip((dl-1.0)/3.0,0,1)**1.3)
 # ---- 3 deep reef: blue-grey rock, sparse kelp, sponges
 deep=kelpbed(DEEP,1.2,[[150,116,48],[130,104,46]],[92,100,100],41,cover=0.5)
