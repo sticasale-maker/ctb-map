@@ -27,6 +27,7 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
 .lbl.area{font-style:italic;font-weight:600;font-size:13px}
 .dep{background:none;border:0;box-shadow:none;font-size:11px;font-weight:700;color:#05324a;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;padding:0}
 .dep.old{color:#5a2a6a}
+.dep.ctl{color:#1b4f8a;font-size:10px;font-weight:700;text-align:center;text-shadow:0 0 2px #fff,0 0 2px #fff}
 .leaflet-tooltip.lbl:before,.leaflet-tooltip.dep:before{display:none}
 @media(max-width:600px){.panel{display:none;top:52px;right:8px;left:8px;width:auto}.panel.open{display:block}#tog{display:block}}
 .mbtn{background:#fff;border:0;border-radius:6px;padding:6px 10px;font-weight:700;color:#0d2b3a;box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer}
@@ -49,7 +50,7 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
  <h2>Survey Dec 2026</h2><div id="g-survey"></div>
  <h2>Lines and areas</h2><div id="g-lines"></div>
  <h2>Things to find</h2><div id="g-points"></div>
- <div class="note">Depths are below chart datum (zero tide). Positions: GPS where published on viz.net.au, otherwise from the hand-drawn map (a few metres). Not for navigation. Aerial imagery © Spatial Services NSW. Reserve boundary © NSW DPIRD (CC BY 4.0). Streets and buildings © OpenStreetMap contributors (ODbL). CC BY-NC-ND.</div>
+ <div class="note">Depths are below chart datum (zero tide). Positions: GPS where published on viz.net.au, otherwise from the hand-drawn map (a few metres). Not for navigation. Aerial imagery © Spatial Services NSW. Reserve boundary © NSW DPIRD (CC BY 4.0). Depth contours from NSW Marine LiDAR 2018 © NSW DCCEEW (SEED, CC BY), converted to zero tide; our own readings (2020-2026) run 1-2 m deeper. Streets and buildings © OpenStreetMap contributors (ODbL). CC BY-NC-ND.</div>
 </div>
 <script>
 const map=L.map('map',{zoomSnap:0.25,maxZoom:22,attributionControl:true}).setView([-33.7983,151.2958],18);
@@ -71,7 +72,7 @@ function add(group,name,layer,sw,on=true){
 const ico=(c,s=14,shape='circle')=>L.divIcon({className:'',iconSize:[s,s],html:shape==='x'
  ?`<svg width="${s}" height="${s}" viewBox="0 0 10 10"><path d="M1 1L9 9M9 1L1 9" stroke="#000" stroke-width="3.4"/><path d="M1 1L9 9M9 1L1 9" stroke="${c}" stroke-width="2"/></svg>`
  :`<div style="width:${s}px;height:${s}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 0 3px #000;box-sizing:border-box"></div>`});
-Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson','data/pocillopora_detail.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([Z,P,S,PD])=>{
+Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson','data/pocillopora_detail.geojson','data/contours_seed2018.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([Z,P,S,PD,CT])=>{
   const zf=k=>({type:'FeatureCollection',features:Z.features.filter(f=>f.properties.layer===k)});
   const pf=k=>({type:'FeatureCollection',features:P.features.filter(f=>f.properties.layer===k)});
   add('seabed','Sand and depth',tex.seabed,'#c9b98c');
@@ -86,6 +87,11 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   add('survey','Depths measured Dec 2026',dep,'#05324a',false);
   const old=L.layerGroup(pf('olddepths').features.map(f=>{const [lo,la]=f.geometry.coordinates;
     return L.marker([la,lo],{icon:L.divIcon({className:'dep old',html:f.properties.name,iconSize:[40,14],iconAnchor:[20,7]})})}));
+  // owner 17 Dec 2026: depth contours every 2 m from the NSW 2018 marine LiDAR (SEED), shifted to chart datum
+  const ctl=L.geoJSON(CT,{style:f=>({color:'#1b4f8a',weight:f.properties.depth%10?1:2,opacity:.75}),interactive:false});
+  const ctlab=L.layerGroup(CT.features.filter(f=>f.geometry.coordinates.length>25).map(f=>{const c=f.geometry.coordinates[Math.floor(f.geometry.coordinates.length/2)];
+    return L.marker([c[1],c[0]],{icon:L.divIcon({className:'dep ctl',html:f.properties.depth+' m',iconSize:[34,14],iconAnchor:[17,7]}),interactive:false})}));
+  add('lines','Depth contours, every 2 m (NSW 2018 survey)',L.layerGroup([ctl,ctlab]),'#1b4f8a');
   add('lines','Depths from earlier surveys',old,'#5a2a6a');
   add('lines','Aquatic reserve boundary',L.geoJSON(zf('reserve'),{style:{color:'#ee008c',weight:3,dashArray:'8 8'}}),'#ee008c');
   add('lines','8 m line, low and high tide (earlier)',L.geoJSON(zf('line8'),{style:{color:'#2e3191',weight:2,dashArray:'5 6'}}),'#2e3191',false);
