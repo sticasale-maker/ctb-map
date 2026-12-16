@@ -76,6 +76,15 @@ endk=np.zeros(cls.shape,bool); endk[lp[:,0],lp[:,1]]=(kk==0)|(kk==len(b2)-1)
 band&=~endk[iy,ix]
 cls[band&np.isin(cls,[1,2,3])]=5
 print('boulder line 2 px',int((band&np.isin(cls,[5])).sum()))
+# owner 17 Dec 2026: the band along the west edge of the boulders, below the kelp at The Big Cube, is the same kelp reef
+_gg=json.load(open('georef_gps.json')); _dd=_gg['a']**2+_gg['b']**2; _mpp=math.sqrt(_dd)/S
+def _pt(lon,lat):
+    e=(lon-_gg['lon0'])*_gg['kx']-_gg['tx']; n=(lat-_gg['lat0'])*_gg['ky']-_gg['ty']; return ((_gg['a']*e+_gg['b']*n)/_dd*S,(_gg['b']*e-_gg['a']*n)/_dd*S)
+_box=np.array([_pt(lo,la) for lo,la in [(151.2957,-33.7985),(151.2966,-33.7985),(151.2966,-33.7994),(151.2957,-33.7994)]],np.int32)
+_bm=np.zeros(cls.shape,np.uint8); cv2.fillPoly(_bm,[_box],1)
+_ds=nd.distance_transform_edt(~np.isin(cls,[1,4]))*_mpp
+cls[(_bm>0)&(((cls==5)&(_ds<=8))|(cls==4))]=2
+print('west-edge kelp band px',int(((_bm>0)&(cls==2)&(_ds<=8)).sum()))
 # owner 16 Dec 2026: scattered boulders (~20% cover) on sand around Sarah's outboard
 sp=json.load(open('scattered_pt.json'))
 pm=np.zeros(cls.shape,np.uint8); cv2.fillPoly(pm,[np.array([[x*S,y*S] for x,y in sp],np.int32)],1)
