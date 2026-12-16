@@ -52,9 +52,13 @@ bl=json.load(open('boulder_line_pt.json'))
 ring=np.array([[x*S,y*S] for x,y in bl]+[[bl[-1][0]*S,1150*S],[bl[0][0]*S,1150*S]],np.int32)
 pm=np.zeros(cls.shape,np.uint8); cv2.fillPoly(pm,[ring],1)
 cls[(pm>0)&np.isin(cls,[1,3])]=5
+# owner 16 Dec 2026: scattered boulders (~20% cover) on sand around Sarah's outboard
+sp=json.load(open('scattered_pt.json'))
+pm=np.zeros(cls.shape,np.uint8); cv2.fillPoly(pm,[np.array([[x*S,y*S] for x,y in sp],np.int32)],1)
+cls[(pm>0)&(cls!=6)]=7
 np.save('cls_clean.npy',cls)
 excl=np.zeros(cls.shape,bool)
-names={2:('reef','Reef'),3:('fringe','Reef fringe'),4:('shore','Shallow rocky reef'),5:('boulders','Barren boulders')}
+names={2:('reef','Reef'),3:('fringe','Reef fringe'),4:('shore','Shallow rocky reef'),5:('boulders','Barren boulders'),7:('scattered','Scattered boulders')}
 for c,(layer,name) in names.items():
     m=(cls==c)&~excl
     m=nd.binary_opening(m,iterations=2); m=nd.binary_closing(m,iterations=3)

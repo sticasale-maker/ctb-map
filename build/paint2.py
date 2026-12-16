@@ -21,7 +21,7 @@ I=np.clip((PY*1.5).astype(int),0,cls.shape[0]-1); J=np.clip((PX*1.5).astype(int)
 Z=cls[I,J]; del I,J
 kelpx=ll(1450,800)[0]
 lab,nl=nd.label(Z==2); cx=nd.mean(LO,lab,range(1,nl+1))
-REEF=np.isin(lab,1+np.flatnonzero(np.array(cx)>kelpx)); DEEP=(Z==2)&~REEF; FR=Z==3; SH=Z==4; BO=Z==5; LAND=Z==6
+REEF=np.isin(lab,1+np.flatnonzero(np.array(cx)>kelpx)); DEEP=(Z==2)&~REEF; FR=Z==3; SH=Z==4; BO=Z==5; LAND=Z==6; SC=Z==7
 dl=(nd.distance_transform_edt(~LAND)*RES).astype(np.float32)
 D=np.load('depthfield.npy').astype(np.float32); D=np.clip(D,0,1)
 # ---- aerial (raw + painted) into this grid
@@ -112,7 +112,10 @@ def boulderbed(mask,dens,rmin,rmax,seed):
     urch=nd.binary_dilation(urch,iterations=1); col[urch]=np.array([22,18,26],np.float32)
     return col,h
 bo,_=boulderbed(BO,0.22,1.0,2.4,51)
-save('boulders',tint(bo*(1-0.3*drop)[...,None]),soft(BO,0.3)*shorefade)
+sc,hsc=boulderbed(SC,0.15,0.5,1.5,71)                      # scattered boulders on sand, about 20% cover
+isb=hsc>0.05; print('scattered cover %.0f%%'%(100*isb[SC].mean()))
+bo=np.where(SC[...,None],sc,bo); ba=np.where(SC,soft(SC,0.3)*isb,soft(BO,0.3))
+save('boulders',tint(bo*(1-0.3*drop)[...,None]),ba*shorefade)
 # ---- 5 reef fringe: sand with scattered rocks
 fr,h=boulderbed(FR,0.08,0.3,1.0,61)
 rk=h>0.05; frc=np.where(rk[...,None],fr,sand)
