@@ -71,7 +71,7 @@ function add(group,name,layer,sw,on=true){
 const ico=(c,s=14,shape='circle')=>L.divIcon({className:'',iconSize:[s,s],html:shape==='x'
  ?`<svg width="${s}" height="${s}" viewBox="0 0 10 10"><path d="M1 1L9 9M9 1L1 9" stroke="#000" stroke-width="3.4"/><path d="M1 1L9 9M9 1L1 9" stroke="${c}" stroke-width="2"/></svg>`
  :`<div style="width:${s}px;height:${s}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 0 3px #000;box-sizing:border-box"></div>`});
-Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([Z,P,S])=>{
+Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson','data/pocillopora_detail.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([Z,P,S,PD])=>{
   const zf=k=>({type:'FeatureCollection',features:Z.features.filter(f=>f.properties.layer===k)});
   const pf=k=>({type:'FeatureCollection',features:P.features.filter(f=>f.properties.layer===k)});
   add('seabed','Sand and depth',tex.seabed,'#c9b98c');
@@ -91,7 +91,11 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   add('lines','8 m line, low and high tide (earlier)',L.geoJSON(zf('line8'),{style:{color:'#2e3191',weight:2,dashArray:'5 6'}}),'#2e3191',false);
   add('lines','Goggles Graveyard',L.geoJSON(zf('goggles'),{style:{color:'#ed1c24',weight:2,fill:false}}),'#ed1c24');
   const pin=f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:ico('#f6a',10)}).bindTooltip(f.properties.name);
-  add('lines','Pocillopora transect and pins',L.layerGroup([L.geoJSON(zf('pocillopora'),{style:{color:'#ed1c24',weight:2}}),...pf('pocillopora').features.map(pin)]),'#ff66aa');
+  const PDS={slab:{color:'#232022',weight:1,fillColor:'#ffffff',fillOpacity:.85},rock:{color:'#232022',weight:1,fillColor:'#959698',fillOpacity:.95},
+    rock_light:{color:'#232022',weight:1,fillColor:'#bcbcbf',fillOpacity:.95},kelp:{stroke:false,fillColor:'#9e8730',fillOpacity:.95},
+    colony:{stroke:false,fillColor:'#0d8c42',fillOpacity:1},circle:{color:'#fff',weight:3,dashArray:'10 10',fill:false}};
+  const pdet=L.geoJSON(PD,{style:f=>PDS[f.properties.kind],interactive:false});   // inset from the hand-drawn map: slabs, rocks, kelp, coral colonies
+  add('lines','Pocillopora transect and pins',L.layerGroup([pdet,L.geoJSON(zf('pocillopora'),{style:{color:'#ed1c24',weight:3}}),...pf('pocillopora').features.map(pin)]),'#ff66aa');
   const pt=(k,c,shape)=>L.layerGroup(pf(k).features.map(f=>{const p=f.properties,m=L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:ico(c,shape==='x'?16:12,shape)});
      m.bindTooltip(p.name,{permanent:k==='objects',direction:'right',className:'lbl',offset:[8,0]});
      m.bindPopup(`<b>${p.name}</b>${p.depth?'<br>Depth '+p.depth:''}${p.note?'<br>'+p.note:''}<br><small>${p.src==='GPS'?'GPS position (viz.net.au)':p.src==='video'?'Position from the 15 Dec 2026 survey video':'Position from the hand-drawn map'}</small>`);return m}));

@@ -26,8 +26,8 @@ P('receivers','Acoustic receiver 3',ll(764,1384),src='map')
 P('receivers','Acoustic receiver 4',ll(710,1070),src='map')
 for nm,(x,y) in [('Truck tyre 2',(1157,1180)),('Truck tyre',(1145,1274)),('Tyre',(1079,1299)),('Truck tyre',(1159,1337))]:
     P('tyres',nm,ll(x,y),src='map')
-for nm,(x,y) in [('Pin with square base',(2244,952)),('Pin with 2 ties',(2253,959)),('Pin with square base',(2249,972)),('Pin with yellow tag',(2225,998)),
-                 ('Pin with 2 ties',(2286,1012)),('Pin with square base',(2288,1028)),('Bent with 1 tie',(2249,1058)),('Bent with 1 tie',(2271,1066))]:
+for nm,(x,y) in [('Pin with square base',(2246.7,955.8)),('Pin with 2 ties',(2252.7,960.0)),('Pin with square base',(2247.9,971.8)),('Pin with yellow tag',(2260.1,998.2)),
+                 ('Pin with 2 ties',(2290.7,1016.2)),('Pin with square base',(2287.4,1028.0)),('Bent with 1 tie',(2277.1,1057.3)),('Bent with 1 tie',(2296.0,1062.2))]:   # on the red pin symbols, not the labels
     P('pocillopora',nm,ll(x,y),src='map')
 P('tyres','Truck tyre',gps(-33.7994377,151.295856),src='video',note='Seen in the 15 Dec 2026 survey video')
 # earlier depth soundings, zero tide (word centres)

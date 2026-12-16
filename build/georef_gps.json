@@ -1,0 +1,1 @@
+{"a": 0.36003319639067327, "b": 0.0043985417538474104, "tx": -466.0975441789234, "ty": 293.0257087697915, "lat0": -33.798, "lon0": 151.296, "kx": 92505.2, "ky": 110574.0, "note": "pdf pt -> local m: e=a*x+b*y+tx, n=b*x-a*y+ty; lon=lon0+e/kx, lat=lat0+n/ky. Fitted to viz.net.au GPS fixes 16 Dec 2026"}
