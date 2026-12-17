@@ -57,6 +57,13 @@ REEF=np.isin(lab,[i for i in range(1,nl+1) if cx[i-1]>kelpx or i in _nk])
 _BP=json.load(open('bike_patches_drone.json'))['polys']; _pm=np.zeros(Z.shape,np.uint8)
 for _q in _BP: cv2.fillPoly(_pm,[_pp(_q).astype(np.int32)],1)
 _pm=(_pm>0)&np.isin(Z,[1,3]); print('drone patches -> kelp px',int(_pm.sum())); Z[_pm]=2; REEF|=_pm
+# owner 18 Dec 2026: kelp east of the boulders and along the headland's east side, edge traced from the owner's Google Earth image (tracing only)
+_pm=np.zeros(Z.shape,np.uint8)
+for _q in json.load(open('kelp_ge_adds.json'))['polys']: cv2.fillPoly(_pm,[_pp(_q).astype(np.int32)],1)
+_pm=(_pm>0)&np.isin(Z,[1,2,3,4,5]); print('GE kelp px',int(_pm.sum())); Z[_pm]=2; REEF|=_pm
+_gs=np.zeros(Z.shape,np.uint8)
+for _q in json.load(open('kelp_ge_adds.json')).get('sand',[]): cv2.fillPoly(_gs,[_pp(_q).astype(np.int32)],1)
+_gs=(_gs>0)&_pm; print('GE kelp gaps -> sand px',int(_gs.sum())); Z[_gs]=1; REEF&=~_gs
 DEEP=(Z==2)&~REEF; FR=Z==3; SH=Z==4; BO=Z==5; LAND=Z==6; SC=Z==7
 dl=(nd.distance_transform_edt(~LAND)*RES).astype(np.float32)
 _DJ=json.load(open(r'C:/Users/stica/repos/ctb-map/data/depth_seed2018.json')); _DP=cv2.imread(r'C:/Users/stica/repos/ctb-map/data/depth_seed2018.png',0)
@@ -186,6 +193,7 @@ spk=(noise(0.25,1,73)>0.55)[...,None]; kg=np.where(spk,kg*1.25+np.array([20,18,0
 hs_sc=hill(cv2.GaussianBlur(hsc,(0,0),1.0),z=5); sc=kg*(0.4+0.8*hs_sc)[...,None]
 isb=hsc>0.05; print('scattered cover %.0f%%'%(100*isb[SC].mean()))
 bo=np.where(SC[...,None],sc,bo); ba=np.where(SC,soft(SC,0.3)*isb,bo_a)
+bo=np.where((BO&~SC)[...,None],bo*1.3+18,bo)   # owner 18 Dec 2026: barren boulders too dark, lightened
 save('boulders',tint(bo*(1-0.3*drop)[...,None]),ba*shorefade)
 # ---- 5 reef fringe: sand with scattered rocks
 fr,h=boulderbed(FR,0.08,0.3,1.0,61)
