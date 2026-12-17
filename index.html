@@ -371,7 +371,7 @@ document.getElementById('slateBtn').onclick = () => {
   const sl = document.getElementById('slate');
   sl.innerHTML = `<div class="st"><b>Cabbage Tree Bay</b> · Underwater map by Marco Bordieri · app.viz.net.au/ctb-map · printed ${new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
     <div class="sl">${items}</div><div class="sn">Depths below chart datum (zero tide). Not for navigation. Aerial imagery © Spatial Services NSW.</div>`;
-  const b = map.getBounds(); document.body.classList.add('slate'); map.invalidateSize(false); map.fitBounds(b, { animate: false }); map.setView(map.getCenter(), Math.round(map.getZoom()), { animate: false });   // a whole zoom step: no tile seams on paper
+  const b = map.getBounds(); document.body.classList.add('slate'); map.invalidateSize(false); map.fitBounds(b, { animate: false }); map.setView(map.getCenter(), Math.floor(map.getZoom() + 1e-6), { animate: false });   // a whole zoom step: no tile seams on paper; rounded DOWN so the whole view is on the page (owner 19 Dec 2026: the top was cropped)
   // every tile printed as its own picture leaves hairlines between them on paper and in PDFs: flatten the tile layers into
   // one canvas (in their stacking order), shown in place of the tile panes while printing. Lines, markers and labels stay sharp on top.
   let flat = null; const PANES = ['tilePane', 'uw', 'y43'];
