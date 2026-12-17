@@ -10,6 +10,8 @@ html,body{margin:0;height:100%;font:16px/1.3 system-ui,-apple-system,Segoe UI,Ro
 #map{position:absolute;inset:0 0 92px 0}
 #bar{position:absolute;left:0;right:0;bottom:0;height:92px;display:flex;align-items:center;gap:12px;padding:0 14px;box-sizing:border-box;background:#0d2b3a;color:#fff}
 #msg{flex:1;font-size:20px;font-weight:700}#sub{display:block;font-size:13px;font-weight:400;opacity:.8;margin-top:3px}
+#bar .btns{display:flex;flex-direction:column;gap:6px}#try{border:2px solid #fff;border-radius:12px;padding:6px 12px;font-size:14px;font-weight:700;background:transparent;color:#fff}
+.simb{width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#fff;border:3px solid #ff7800;box-shadow:0 2px 8px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:19px;cursor:grab}
 #go{border:0;border-radius:12px;padding:14px 16px;font-size:17px;font-weight:700;background:#ffd400;color:#000}
 #bar.on{background:#b3261e}#bar.near{background:#c76a00}#bar.clear{background:#1f6f3d}#bar.unk{background:#555}
 .back{position:absolute;z-index:1000;top:10px;right:10px;background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;color:#0d2b3a;text-decoration:none;box-shadow:0 1px 6px rgba(0,0,0,.3)}
@@ -26,7 +28,7 @@ html,body{margin:0;height:100%;font:16px/1.3 system-ui,-apple-system,Segoe UI,Ro
 <div id="map"></div>
 <a href="./" class="back">Diver map</a>
 <div class="key"><i style="background:#8dff2e;border:2px solid #fff;box-shadow:0 0 0 1.5px #000"></i>Seagrass &nbsp; <i style="background:repeating-linear-gradient(90deg,#fff 0 6px,transparent 6px 9px);height:4px;width:18px;margin-bottom:3px;outline:2px solid #333"></i>8 m at mid tide<br><i style="background:rgba(255,120,0,.35);border:2px dashed #e65100"></i>Swimmers: stay 60 m clear<br><a class="rule" href="https://www.nsw.gov.au/sites/default/files/noindex/2025-01/boating-in-cabbage-tree-bay-factsheet.pdf" target="_blank" rel="noopener">NSW anchoring rules &rarr;</a></div>
-<div id="bar" class="unk"><div id="msg">Where is your boat?<span id="sub">Tap "Find me". Your position stays on your phone.</span></div><button id="go">Find me</button></div>
+<div id="bar" class="unk"><div id="msg">Where is your boat?<span id="sub">Tap "Find me", or "Try it" to drag a test boat around the bay. Your position stays on your phone.</span></div><div class="btns"><button id="try">Try it</button><button id="go">Find me</button></div></div>
 <script>
 const map=L.map('map',{maxZoom:21}).setView([-33.7992,151.2955],18);
 map.attributionControl.setPrefix(false);
@@ -103,7 +105,11 @@ let me=null,acc=null;
 function show(pos){const {latitude:la,longitude:lo,accuracy:a}=pos.coords;
   if(!me){me=L.circleMarker([la,lo],{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);acc=L.circle([la,lo],{radius:a,weight:1,color:'#1a73e8',fillOpacity:.12}).addTo(map);map.setView([la,lo],19)}
   else{me.setLatLng([la,lo]);acc.setLatLng([la,lo]).setRadius(a)}
-  const r=check(lo,la),bar=document.getElementById('bar'),m=document.getElementById('msg');const ac=`GPS accurate to about ${Math.round(a)} m`;
+  if(!SIM)judge(lo,la,`GPS accurate to about ${Math.round(a)} m`)}
+// owner 19 Dec 2026: "Try it" puts a test boat on the map to drag around the bay; the bar judges it exactly as it judges the GPS
+let SIM=null;
+function judge(lo,la,ac){
+  const r=check(lo,la),bar=document.getElementById('bar'),m=document.getElementById('msg');
   const dm=depthMid(lo,la),inZ=swimZ&&swimZ.some(P=>inRing(toXY(lo,la),P[0])),D=dm==null?'':`about ${dm<8?Math.min(7.9,Math.round(dm*10)/10):Math.floor(dm)} m deep at mid tide`;   // never rounds a shallow spot up to 8
   if(inZ){bar.className='on';m.innerHTML=`In the swimmers' zone<span id="sub">Keep 60 m from people in the water, under 6 knots. Don't anchor here. ${ac}</span>`}
   else if(r.inside){bar.className='on';m.innerHTML=`You are over seagrass<span id="sub">Please don't anchor here. ${ac}</span>`}
@@ -113,7 +119,17 @@ function show(pos){const {latitude:la,longitude:lo,accuracy:a}=pos.coords;
   else if(!r.surveyed&&r.d>30){bar.className='unk';m.innerHTML=`Outside the surveyed area<span id="sub">Seagrass here is not mapped yet. ${ac}</span>`}
   else if(r.d<=40){bar.className='near';m.innerHTML=`${Math.round(r.d)} m from seagrass<span id="sub">At 8-10 m depth an anchor chain can swing this far. ${ac}</span>`}
   else{bar.className='clear';m.innerHTML=`${Math.round(r.d)} m from seagrass<span id="sub">${ac}</span>`}}
+document.getElementById('try').onclick=()=>{const b=document.getElementById('try');
+  if(SIM){map.removeLayer(SIM);SIM=null;b.textContent='Try it';const m=document.getElementById('msg');document.getElementById('bar').className='unk';
+    m.innerHTML='Where is your boat?<span id="sub">Tap "Find me", or "Try it" to drag a test boat around the bay.</span>';if(me){const p=me.getLatLng();judge(p.lng,p.lat,'GPS position')}return}
+  const st=[-33.7984,151.2950];   // deep water just off the 8 m line, with the zone and the seagrass in view
+  SIM=L.marker(st,{draggable:true,autoPan:true,zIndexOffset:2000,icon:L.divIcon({className:'',iconSize:null,html:'<div class="simb">&#x1F6A4;</div>'})}).addTo(map)
+    .bindTooltip('Drag me',{permanent:true,direction:'top',offset:[0,-20]});
+  const go=()=>{const p=SIM.getLatLng();judge(p.lng,p.lat,'Test boat: drag it around.')};
+  SIM.on('drag',go).once('dragstart',()=>SIM.closeTooltip());
+  map.setView([-33.7991,151.2950],17);go();b.textContent='Stop test'};
 document.getElementById('go').onclick=()=>{
+  if(SIM)document.getElementById('try').click();   // the real position takes over from the test boat
   if(!navigator.geolocation){document.getElementById('msg').textContent='This phone cannot share its position';return}
   navigator.geolocation.watchPosition(show,e=>{document.getElementById('msg').innerHTML='Position not available<span id="sub">'+e.message+'</span>'},{enableHighAccuracy:true,maximumAge:5000});
   document.getElementById('go').textContent='Tracking';};
