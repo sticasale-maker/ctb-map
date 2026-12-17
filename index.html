@@ -38,6 +38,8 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
 .measuring .leaflet-marker-icon,.measuring .leaflet-interactive{pointer-events:none!important}
 .measuring #map,.measuring .leaflet-container{cursor:crosshair}
 .poo.small img{filter:drop-shadow(0 0 1.5px #fff6d8) drop-shadow(0 0 1px #fff6d8)}
+.hleg{margin:2px 0 6px 22px;font-size:12px;line-height:1.5}.hleg span{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-2px;border:1px solid rgba(0,0,0,.25)}
+.lbl.hab{font-style:italic;font-weight:600;font-size:11px;opacity:.95}
 </style></head><body>
 <div id="map"></div>
 <button id="tog" onclick="document.querySelector('.panel').classList.toggle('open')">Layers</button>
@@ -49,6 +51,7 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
  <label><input type="radio" name="bg" value="aerial"> NSW aerial photo</label>
  <h2>Seabed</h2><div id="g-seabed"></div>
  <h2>Survey Dec 2026</h2><div id="g-survey"></div>
+ <h2>Habitats</h2><div id="g-hab"></div><div id="hablegend" class="hleg" style="display:none"></div>
  <h2>Lines and areas</h2><div id="g-lines"></div>
  <h2>Things to find</h2><div id="g-points"></div>
  <div class="note">Depths are below chart datum (zero tide). Positions: GPS where published on viz.net.au, otherwise from the hand-drawn map (a few metres). Not for navigation. Aerial imagery © Spatial Services NSW. Reserve boundary © NSW DPIRD (CC BY 4.0). Depth contours from NSW Marine LiDAR 2018 © NSW DCCEEW (SEED, CC BY), converted to zero tide; our own readings (2020-2026) run 1-2 m deeper. Streets and buildings © OpenStreetMap contributors (ODbL). CC BY-NC-ND.</div>
@@ -94,6 +97,26 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   const ctl=L.geoJSON(CT,{style:f=>({color:'#1b4f8a',weight:f.properties.depth%10?1:2,opacity:.75}),interactive:false});
   const ctlab=L.layerGroup(CT.features.filter(f=>f.geometry.coordinates.length>25).map(f=>{const c=f.geometry.coordinates[Math.floor(f.geometry.coordinates.length/2)];
     return L.marker([c[1],c[0]],{icon:L.divIcon({className:'dep ctl',html:f.properties.depth+' m',iconSize:[34,14],iconAnchor:[17,7]}),interactive:false})}));
+  // owner 18 Dec 2026: habitats in the reserve's own classes (NSW DPIRD subtidal habitat pages), from our layers and the 2018 depths
+  fetch('data/habitats.geojson?v='+TV).then(r=>r.json()).then(HB=>{
+    const DP='https://www.dpird.nsw.gov.au/fishing/marine-protected-areas/aquatic-reserves/cabbage-tree-bay-aquatic-reserve/habitats-of-the-subtidal-zone/';
+    const HC={1:['#d6c25a','Low turf, pink coralline and small golden kelp, kept short by the waves.','shallow-algae'],
+      2:['#a8902e','Sargassum and golden kelp over a coralline understorey.','shallow-algae-3-5m'],
+      3:['#7a4e14','Dense golden kelp (Ecklonia) canopy. ','kelp-forest'],
+      4:['#e48aa4','Boulders crusted with pink coralline, grazed bare by sea urchins.','barrens-coralline-flats'],
+      5:['#9b3fb0','Boulders deeper than about 8 m with sponges, sea squirts and sea fans. Look, don\'t touch.','sponge-garden'],
+      6:['#2e8b3e','Paddle weed and eelgrass. The beds come and go from year to year.','seagrass'],
+      7:['#f3e4b0','Open sand: rays, flathead, goatfish and octopus dens.','sand-flats']};
+    const NM={1:'Shallow algae, 1-3 m',2:'Shallow algae, 3-5 m',3:'Kelp forest',4:'Barrens / coralline flats',5:'Sponge garden',6:'Seagrass',7:'Sand flats'};
+    const polys=L.geoJSON({type:'FeatureCollection',features:HB.features.filter(f=>f.geometry.type==='Polygon')},{
+      style:f=>({color:HC[f.properties.h][0],weight:1,opacity:.9,fillColor:HC[f.properties.h][0],fillOpacity:f.properties.h===7?.25:.55}),
+      onEachFeature:(f,l)=>{const h=f.properties.h;l.bindPopup(`<b>${NM[h]}</b><br>${HC[h][1]}<br><small>Habitat classes from <a href="${DP+HC[h][2]}" target="_blank" rel="noopener">NSW DPIRD</a>; drawn from this map and the 2018 survey depths, not surveyed.</small>`)}});
+    const labs=L.layerGroup(HB.features.filter(f=>f.geometry.type==='Point').map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'',iconSize:[0,0]}),interactive:false}).bindTooltip(f.properties.label,{permanent:true,direction:'center',className:'lbl hab'})));
+    const hab=L.layerGroup([polys,labs]);
+    document.getElementById('hablegend').innerHTML=Object.keys(NM).map(k=>`<div><span style="background:${HC[k][0]}"></span>${NM[k]}</div>`).join('')+'<div style="color:#667">Classes from NSW DPIRD. Illustrative.</div>';
+    add('hab','Habitat map (NSW DPIRD classes)',hab,'#7a4e14',false);
+    const lg=document.getElementById('hablegend');hab.on('add',()=>lg.style.display='block');hab.on('remove',()=>lg.style.display='none');
+  });
   add('lines','Depth contours, every 2 m (NSW 2018 survey)',L.layerGroup([ctl,ctlab]),'#1b4f8a');
   add('lines','Depths from earlier surveys',old,'#5a2a6a');
   add('lines','Aquatic reserve boundary',L.geoJSON(zf('reserve'),{style:{color:'#ee008c',weight:3,dashArray:'8 8'}}),'#ee008c');
