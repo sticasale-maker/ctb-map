@@ -18,7 +18,7 @@ html,body{margin:0;height:100%;font:16px/1.3 system-ui,-apple-system,Segoe UI,Ro
 </style></head><body>
 <div id="map"></div>
 <a href="./" class="back">Diver map</a>
-<div class="key"><i style="background:#1d8a3c"></i>Seagrass</div>
+<div class="key"><i style="background:#8dff2e;border:2px solid #fff;box-shadow:0 0 0 1.5px #000"></i>Seagrass</div>
 <div id="bar" class="unk"><div id="msg">Where is your boat?<span id="sub">Tap "Find me". Your position stays on your phone.</span></div><button id="go">Find me</button></div>
 <script>
 const map=L.map('map',{maxZoom:21}).setView([-33.7992,151.2955],18);
@@ -30,8 +30,10 @@ Promise.all([fetch('data/survey2026.geojson').then(r=>r.json()),fetch('data/surv
   // owner 18 Dec 2026: no surveyed-area outline
 
   grass=S.features.filter(f=>f.properties.layer==='seagrass'&&f.properties.min===0.1);
-  L.geoJSON({type:'FeatureCollection',features:grass},{style:{color:'#0f5a24',weight:1.5,fillColor:'#1d8a3c',fillOpacity:.6}}).addTo(map);
-  L.geoJSON({type:'FeatureCollection',features:S.features.filter(f=>f.properties.layer==='seagrass'&&f.properties.min>=0.4)},{style:{stroke:false,fillColor:'#0b5d23',fillOpacity:.35}}).addTo(map);
+  // owner 18 Dec 2026: readable on a phone in full sun: bright lime fill, white outline over a black halo
+  L.geoJSON({type:'FeatureCollection',features:grass},{style:{color:'#000',weight:7,opacity:.75,fill:false},interactive:false}).addTo(map);
+  L.geoJSON({type:'FeatureCollection',features:grass},{style:{color:'#fff',weight:3,opacity:1,fillColor:'#8dff2e',fillOpacity:.8},interactive:false}).addTo(map);
+  // (the darker dense-seagrass shading is left out here: it dimmed the meadow on a sunlit screen)
 });
 // local metres around the bay
 const KX=92505.2,KY=110574.0,toXY=(lo,la)=>[lo*KX,la*KY];
