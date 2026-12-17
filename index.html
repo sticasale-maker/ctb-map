@@ -61,7 +61,10 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
  <div class="note">Depths are below chart datum (zero tide). Positions: GPS where published on viz.net.au, otherwise from the hand-drawn map (a few metres). Not for navigation. Aerial imagery © Spatial Services NSW. Reserve boundary © NSW DPIRD (CC BY 4.0). Depth contours from NSW Marine LiDAR 2018 © NSW DCCEEW (SEED, CC BY), converted to zero tide; our own readings (2020-2026) run 1-2 m deeper. Streets and buildings © OpenStreetMap contributors (ODbL). CC BY-NC-ND.</div>
 </div>
 <script>
-const map=L.map('map',{zoomSnap:0.25,maxZoom:22,attributionControl:true}).setView([-33.7983,151.2958],18);
+const map=L.map('map',{zoomSnap:0.25,maxZoom:22,attributionControl:true,maxBoundsViscosity:1}).setView([-33.7983,151.2958],18);
+// owner 18 Dec 2026: the map stays centred: it cannot be dragged off, and the furthest zoom-out shows the whole map, never a small floating frame
+{const MB=L.latLngBounds([[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]]);map.setMaxBounds(MB);
+ const fitMin=()=>{map.setMinZoom(Math.floor(map.getBoundsZoom(MB)*4)/4)};fitMin();map.on('resize',fitMin);}
 map.attributionControl.setPrefix(false);
 const aerial=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:20,maxZoom:22,attribution:'Imagery © Spatial Services NSW'});
 
