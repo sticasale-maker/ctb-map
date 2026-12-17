@@ -117,9 +117,9 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
     add('hab','Habitat map (NSW DPIRD classes)',hab,'#7a4e14',false);
     const lg=document.getElementById('hablegend');hab.on('add',()=>lg.style.display='block');hab.on('remove',()=>lg.style.display='none');
   });
-  add('lines','Depth contours, every 2 m (NSW 2018 survey)',L.layerGroup([ctl,ctlab]),'#1b4f8a');
-  add('lines','Depths from earlier surveys',old,'#5a2a6a');
-  add('lines','Aquatic reserve boundary',L.geoJSON(zf('reserve'),{style:{color:'#ee008c',weight:3,dashArray:'8 8'}}),'#ee008c');
+  add('lines','Depth contours, every 2 m (NSW 2018 survey)',L.layerGroup([ctl,ctlab]),'#1b4f8a',false);
+  add('lines','Depths from earlier surveys',old,'#5a2a6a',false);
+  add('lines','Aquatic reserve boundary',L.geoJSON(zf('reserve'),{style:{color:'#ee008c',weight:3,dashArray:'8 8'}}),'#ee008c',false);
   add('lines','8 m line, low and high tide (earlier)',L.geoJSON(zf('line8'),{style:{color:'#2e3191',weight:2,dashArray:'5 6'}}),'#2e3191',false);
   add('lines','Goggles Graveyard',L.geoJSON(zf('goggles'),{style:{color:'#ed1c24',weight:2,fill:false}}),'#ed1c24');
   const pin=f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:ico('#f6a',10)}).bindTooltip(f.properties.name);
@@ -127,7 +127,7 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
     rock_light:{color:'#232022',weight:1,fillColor:'#bcbcbf',fillOpacity:.95},kelp:{stroke:false,fillColor:'#9e8730',fillOpacity:.95},
     colony:{stroke:false,fillColor:'#0d8c42',fillOpacity:1},circle:{color:'#fff',weight:3,dashArray:'10 10',fill:false}};
   const pdet=L.geoJSON(PD,{style:f=>PDS[f.properties.kind],interactive:false});   // inset from the hand-drawn map: slabs, rocks, kelp, coral colonies
-  add('lines','Pocillopora transect and pins',L.layerGroup([pdet,L.geoJSON(zf('pocillopora'),{style:{color:'#ed1c24',weight:3}}),...pf('pocillopora').features.map(pin)]),'#ff66aa');
+  add('lines','Pocillopora transect and pins',L.layerGroup([pdet,L.geoJSON(zf('pocillopora'),{style:{color:'#ed1c24',weight:3}}),...pf('pocillopora').features.map(pin)]),'#ff66aa',false);
   // owner 17 Dec 2026: Motorbike 1 (the only intact frame) drawn as an overgrown frame; 3.5 m wide when zoomed in, never under 64 px
   const bikeIco=()=>{const z=map.getZoom(),mpp=156543.03*Math.cos(-33.799*Math.PI/180)/2**z,w=Math.max(64,Math.round(3.5/mpp)),h=Math.round(w*130/220);
     return L.divIcon({className:'bike',iconSize:[w,h],iconAnchor:[w/2,h*0.85],html:`<img src="img/motorbike.svg" width="${w}" height="${h}" alt="">`})};
@@ -136,7 +136,7 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
      m.bindTooltip(p.name,{permanent:k==='objects',direction:'right',className:'lbl',offset:bike?[14,-6]:[8,0]});
      m.bindPopup(`<b>${p.name}</b>${p.depth?'<br>Depth '+p.depth:''}${p.note?'<br>'+p.note:''}<br><small>${p.src==='GPS'?'GPS position (viz.net.au)':p.src==='video'?'Position from the 15 Dec 2026 survey video':p.src==='aerial'?'Position from a July 2026 aerial photo':'Position from the hand-drawn map'}</small>`);return m}));
   add('points','Objects and wrecks',pt('objects','#ffd400','x'),'#ffd400');
-  add('points','Acoustic receivers',pt('receivers','#00aeef'),'#00aeef');
+  add('points','Acoustic receivers',pt('receivers','#00aeef'),'#00aeef',false);
   add('points','Truck tyres',pt('tyres','#333'),'#333',false);
   // weedy seadragon sightings, last 12 months; sightings within 4 m share one marker
   fetch('data/weedies.geojson').then(r=>r.json()).then(W=>{
@@ -149,7 +149,7 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
       m.bindPopup('<b>Weedy seadragon'+(n>1?'s ('+n+')':'')+'</b>'+g.f.map(f=>{const p=f.properties;
         return '<br>'+dfmt(p.date)+' · '+(p.juv?'Juvenile':p.sex)+(p.id?' #'+p.id:'')+(p.count>1?' ×'+p.count:'')+(p.eggs?', with eggs':'')+(p.depth?' · '+p.depth+' m':'')+(p.resight?' · seen before':'')+(mixed?' <small>('+(p.gps?'GPS':'est.')+')</small>':'')}).join('')+
         (mixed?'':'<br><small>'+(gps?'GPS position':'Position estimated from the map')+'</small>'));return m}));
-    add('points','Weedy seadragons (last 12 months)',lay,'#ff7a1a');
+    add('points','Weedy seadragons (last 12 months)',lay,'#ff7a1a',false);
   }).catch(()=>{});
   // owner 18 Dec 2026: Poo Rock drawn top-down at true size, footprint from the NSW aerial
   // owner 18 Dec 2026: important for swimmers, so never smaller than 30 px when zoomed out
