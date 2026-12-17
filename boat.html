@@ -15,15 +15,17 @@ html,body{margin:0;height:100%;font:16px/1.3 system-ui,-apple-system,Segoe UI,Ro
 .back{position:absolute;z-index:1000;top:10px;right:10px;background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;color:#0d2b3a;text-decoration:none;box-shadow:0 1px 6px rgba(0,0,0,.3)}
 .key{position:absolute;z-index:1000;top:10px;left:50px;background:rgba(255,255,255,.93);border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 1px 6px rgba(0,0,0,.3)}
 .key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin:0 5px -1px 0}
-.dl{font:700 11px system-ui,sans-serif;color:#2d5d8f;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap;transform:translate(-50%,-50%)}
-.dl.d8{color:#0b2f6b;font-size:12px}
+.dl{font:700 12px system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 4px #000;white-space:nowrap;transform:translate(-50%,-50%)}
+.dl.d8{color:#fff;font-size:14px}
 .sw{background:#fff;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.3);overflow:hidden;display:flex}
 .sw button{border:0;background:#fff;padding:7px 11px;font:600 13px system-ui,sans-serif;color:#0d2b3a}.sw button.on{background:#0d2b3a;color:#fff}
+.dl.sz{color:#ffb070!important}
+.key a.rule{font-size:12px;color:#0b2f6b;font-weight:600}
 .key{top:48px!important;left:auto!important;right:10px}
 </style></head><body>
 <div id="map"></div>
 <a href="./" class="back">Diver map</a>
-<div class="key"><i style="background:#8dff2e;border:2px solid #fff;box-shadow:0 0 0 1.5px #000"></i>Seagrass &nbsp; <i style="background:#0b2f6b;height:3px;width:16px;margin-bottom:3px"></i>8 m at high tide</div>
+<div class="key"><i style="background:#8dff2e;border:2px solid #fff;box-shadow:0 0 0 1.5px #000"></i>Seagrass &nbsp; <i style="background:repeating-linear-gradient(90deg,#fff 0 6px,transparent 6px 9px);height:4px;width:18px;margin-bottom:3px;outline:2px solid #333"></i>8 m at mid tide<br><i style="background:rgba(255,120,0,.35);border:2px dashed #e65100"></i>Swimmers: stay 60 m clear<br><a class="rule" href="https://www.nsw.gov.au/sites/default/files/noindex/2025-01/boating-in-cabbage-tree-bay-factsheet.pdf" target="_blank" rel="noopener">NSW anchoring rules &rarr;</a></div>
 <div id="bar" class="unk"><div id="msg">Where is your boat?<span id="sub">Tap "Find me". Your position stays on your phone.</span></div><button id="go">Find me</button></div>
 <script>
 const map=L.map('map',{maxZoom:21}).setView([-33.7992,151.2955],18);
@@ -31,29 +33,45 @@ map.attributionControl.setPrefix(false);
 // owner 18 Dec 2026: a boating-chart look, default. Land and streets from the NSW base map; the water shaded by depth like a
 // nautical chart (shallow = blue, deep = white) from the NSW 2018 LiDAR survey; depth contours with the 8 m line picked out
 // (anchor deeper than 8 m: Transport for NSW); reserve boundary in chart magenta. "Photo" switches back to the aerial.
-const photo=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:20,maxZoom:21,attribution:'Imagery © Spatial Services NSW · seagrass survey Dec 2026, VIZ'});
-const base=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Base_Map/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21,attribution:'© Spatial Services NSW · depths NSW LiDAR 2018 (CC BY), zero tide · seagrass VIZ Dec 2026'});
-const chart=L.layerGroup([base]).addTo(map);
+const photo=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:20,maxZoom:21,attribution:'Imagery and coastline © Spatial Services NSW · depths NSW LiDAR 2018 (CC BY) · seagrass survey Dec 2026, VIZ · 8 m and 60 m rules: Transport for NSW Maritime'});
+const base=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Base_Map/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21,attribution:'© Spatial Services NSW · depths NSW LiDAR 2018 (CC BY), zero tide · seagrass VIZ Dec 2026 · coastline © Spatial Services NSW · 8 m and 60 m rules: Transport for NSW Maritime'});
+// owner 19 Dec 2026: the light chart is the default ("release the lighter one"); "Photo" switches to the aerial. The depth lines,
+// the 8 m line and the reserve boundary sit on top of either, with a dark halo so they read on the photo.
+const chart=L.layerGroup([base]).addTo(map), ov=L.layerGroup().addTo(map);
+const halo=(G,w,o)=>L.geoJSON(G,{pane:'lines',interactive:false,style:{color:'#000',weight:w,opacity:o}}).addTo(ov);
 map.createPane('depth').style.zIndex=250;map.createPane('lines').style.zIndex=420;map.getPane('lines').style.pointerEvents='none';
 // owner 18 Dec 2026: depth bands as smooth vector shapes, sharp at any zoom (the 2 m survey grid looked pixellated)
 const BANDC={0.3:'#78b4e1',2:'#9bcbec',5:'#bedef4',8:'#d6eaf8',10:'#e8f3fb',15:'#f8fbfd'};
 fetch('data/depth_bands2018.geojson').then(r=>r.json()).then(B=>{
   L.geoJSON(B,{pane:'depth',interactive:false,style:f=>({stroke:false,fillColor:BANDC[f.properties.lo],fillOpacity:1})}).addTo(chart)});
 fetch('data/contours_seed2018.geojson').then(r=>r.json()).then(C=>{
-  L.geoJSON(C,{pane:'lines',interactive:false,style:{color:'#4a78a8',weight:1,opacity:.8},
+  halo(C,3.5,.45);
+  L.geoJSON(C,{pane:'lines',interactive:false,style:{color:'#bfe6ff',weight:1.6,opacity:.95},
     onEachFeature:(f,l)=>{const g=f.geometry,cs=g.type==='LineString'?g.coordinates:g.type==='MultiLineString'?g.coordinates[0]:null;if(!cs||cs.length<4)return;
       const m=cs[Math.floor(cs.length/2)];const d=f.properties.depth;
-      L.marker([m[1],m[0]],{pane:'lines',interactive:false,icon:L.divIcon({className:'dl',iconSize:null,html:d+''})}).addTo(chart)}}).addTo(chart);
-  // owner 18 Dec 2026: the anchoring line is 8 m of water at HIGH tide (mean high water springs, about 1.6 m above zero tide),
-  // i.e. the 6.4 m zero-tide contour; the 2 m contours above stay at zero tide like a chart
-  fetch('data/line8_hightide.geojson').then(r=>r.json()).then(H=>{L.geoJSON(H,{pane:'lines',interactive:false,style:{color:'#0b2f6b',weight:3,dashArray:'10 6'}}).addTo(chart);
+      L.marker([m[1],m[0]],{pane:'lines',interactive:false,icon:L.divIcon({className:'dl',iconSize:null,html:d+' m'})}).addTo(ov)}}).addTo(ov);
+  // owner 19 Dec 2026: the anchoring line follows the NSW rule, 8 m of water at MID tide (Transport for NSW Maritime factsheet,
+  // Jan 2025; NSW DPIRD). Mid tide = mean sea level = 0.925 m above zero tide, so it is the 7.1 m zero-tide contour
+  // (was 8 m at high tide = 6.4 m, about 5 m too far inshore). The 2 m contours stay at zero tide like a chart.
+  fetch('data/line8_midtide.geojson').then(r=>r.json()).then(H=>{halo(H,8,.6);L.geoJSON(H,{pane:'lines',interactive:false,style:{color:'#fff',weight:4,dashArray:'12 7'}}).addTo(ov);
     const cs=H.features[0].geometry.coordinates,m=cs[Math.floor(cs.length*0.45)];
-    L.marker([m[1],m[0]],{pane:'lines',interactive:false,icon:L.divIcon({className:'dl d8',iconSize:null,html:'8 m at high tide · anchor deeper'})}).addTo(chart)})});
+    L.marker([m[1],m[0]],{pane:'lines',interactive:false,icon:L.divIcon({className:'dl d8',iconSize:null,html:'8 m at mid tide · anchor deeper'})}).addTo(ov)})});
+// owner 19 Dec 2026: the South Steyne to Shelly Beach swim, about 40 m off the low-tide shoreline, and the 60 m keep-clear
+// zone around it (Transport for NSW Maritime: stay 60 m away from people in the water; under 6 knots within 60 m)
+map.createPane('swim').style.zIndex=300;
+fetch('data/swimzone.geojson').then(r=>r.json()).then(G=>{
+  L.geoJSON({type:'FeatureCollection',features:G.features.filter(f=>f.properties.kind==='swimzone')},{pane:'swim',interactive:false,
+    style:{color:'#e65100',weight:2,dashArray:'6 5',fillColor:'#ff7800',fillOpacity:.28}}).addTo(map);
+  const P=G.features.find(f=>f.properties.kind==='swimpath');
+  L.geoJSON(P,{pane:'swim',interactive:false,style:{color:'#fff',weight:3.5,dashArray:'1 8',lineCap:'round'}}).addTo(map);
+  const cs=P.geometry.coordinates,m=cs[Math.floor(cs.length*0.62)];
+  L.marker([m[1],m[0]],{pane:'lines',interactive:false,icon:L.divIcon({className:'dl sz',iconSize:null,html:'Swimmers · stay 60 m clear'})}).addTo(map)});
 fetch('data/zones.geojson').then(r=>r.json()).then(Z=>{
-  L.geoJSON({type:'FeatureCollection',features:Z.features.filter(f=>f.properties.layer==='reserve')},{pane:'lines',interactive:false,style:{color:'#c2008f',weight:3,dashArray:'2 6'}}).addTo(chart)});
+  const R={type:'FeatureCollection',features:Z.features.filter(f=>f.properties.layer==='reserve')};halo(R,5,.4);
+  L.geoJSON(R,{pane:'lines',interactive:false,style:{color:'#ff3dc8',weight:3,dashArray:'2 6'}}).addTo(ov)});
 const sw=L.control({position:'topleft'});sw.onAdd=()=>{const d=L.DomUtil.create('div','sw');d.innerHTML='<button class="on" data-v="chart">Chart</button><button data-v="photo">Photo</button>';
   L.DomEvent.disableClickPropagation(d);d.onclick=e=>{const v=e.target.dataset.v;if(!v)return;d.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-    if(v==='chart'){map.removeLayer(photo);chart.addTo(map)}else{map.removeLayer(chart);photo.addTo(map).bringToBack()}};return d};sw.addTo(map);
+    if(v==='chart'){map.removeLayer(photo);chart.addTo(map);map.getPane('depth').style.display=''}else{map.removeLayer(chart);photo.addTo(map).bringToBack();map.getPane('depth').style.display='none'}};return d};sw.addTo(map);
 let grass=[],surveyed=null;
 Promise.all([fetch('data/survey2026.geojson').then(r=>r.json()),fetch('data/surveyed.geojson').then(r=>r.json())]).then(([S,V])=>{
   surveyed=V.geometry.coordinates[0];
