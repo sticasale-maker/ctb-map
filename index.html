@@ -233,5 +233,19 @@ map.on('click',e=>{
   m.bindPopup(div).openPopup();
 });
 
+
+/* Map title (owner, 17 Dec 2026): VIZ logo, title and byline drawn ON the map in the open water north of the bay, so it scales
+   with the map like the old hand-drawn map's title. SVG filters for the shadows (CSS text-shadow on SVG text fails in Safari). */
+{const T=BOUNDS.tex, W=T.W+0.00045, E=T.W+0.00615, N=T.N-0.00012, S=T.N-0.00112;
+ const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ s.setAttribute('viewBox','0 0 1000 192'); s.setAttribute('preserveAspectRatio','xMidYMid meet');
+ s.innerHTML=`<defs><filter id="ttsh" x="-5%" y="-30%" width="110%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#001428" flood-opacity=".75"/></filter></defs>
+  <image href="img/viz-logo.webp" x="0" y="10" width="160" height="158" filter="url(#ttsh)"/>
+  <g filter="url(#ttsh)" font-family="Georgia,'Times New Roman',serif">
+   <text x="190" y="58" font-size="34" fill="#cfe9f5" letter-spacing="9">THE UNDERWATER MAP OF</text>
+   <text x="186" y="128" font-weight="700" font-size="78" fill="#fff" letter-spacing="2">Cabbage Tree Bay</text>
+   <line x1="190" y1="148" x2="560" y2="148" stroke="#f2c14e" stroke-width="3"/>
+   <text x="190" y="182" font-style="italic" font-size="30" fill="#f2c14e">by Marco Bordieri</text></g>`;
+ L.svgOverlay(s,[[S,W],[N,E]],{interactive:false}).addTo(map);}
 </script>
 </body></html>
