@@ -58,7 +58,9 @@ map.attributionControl.setPrefix(false);
 const aerial=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:20,maxZoom:22,attribution:'Imagery © Spatial Services NSW'});
 
 
-const T=(n,o)=>L.tileLayer('tiles/'+n+'/{z}/{x}/{y}.webp',Object.assign({minZoom:15,maxZoom:22,maxNativeZoom:20,bounds:[[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],errorTileUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='},o||{}));
+// bump TV on every tile release: Cloudflare and browsers keep tiles 4 h, so the same address shows old tiles (18 Dec 2026)
+const TV='2026-12-18a';
+const T=(n,o)=>L.tileLayer('tiles/'+n+'/{z}/{x}/{y}.webp?v='+TV,Object.assign({minZoom:15,maxZoom:22,maxNativeZoom:20,bounds:[[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],errorTileUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='},o||{}));
 const illus=T('painted',{attribution:'Illustration from imagery © Spatial Services NSW and © OpenStreetMap contributors'});
 const tex={seabed:T('seabed'),deepreef:T('deepreef'),kelp:T('kelp'),shore:T('shore'),fringe:T('fringe'),boulders:T('boulders'),seagrass:T('seagrass')};
 let bg=illus.addTo(map);

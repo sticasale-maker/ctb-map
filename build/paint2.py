@@ -101,15 +101,15 @@ shorefade=np.clip((dl-1.0)/6.0,0,1)**1.3          # underwater art fades into th
 # ---- relief: reefs stand above the sand
 H=soft(REEF|DEEP,1.2)*1.0+soft(SH,1.2)*0.8+soft(BO,1.0)*0.5+soft(FR,1.5)*0.15
 H+= (REEF|DEEP|SH)*noise(3,4,9)*0.5
-Hs=hill(cv2.GaussianBlur(H,(0,0),3),z=12)
-sh=np.roll(np.roll(cv2.GaussianBlur(H,(0,0),6),8,0),8,1)            # shadow 1.6 m to the SE
+Hs=hill(cv2.GaussianBlur(H,(0,0),3),z=6)          # owner 18 Dec 2026: softer relief, reef sits on the sand
+sh=np.roll(np.roll(cv2.GaussianBlur(H,(0,0),4),2,0),2,1)            # shadow 0.4 m to the SE (was 1.6 m: reef looked to hover)
 drop=np.clip(sh-H,0,1)
 # ---- 1 sand seabed
 yy,xx=np.mgrid[0:Hp,0:Wp].astype(np.float32); ang=m.radians(30)
 u=(xx*m.cos(ang)+yy*m.sin(ang))*RES+noise(8,2,2)*3
 rip=np.sin(2*m.pi*u/0.6); del yy,xx,u
 sand=np.array([226,212,172],np.float32)*(1+0.035*rip+0.06*(noise(25,3,3)-0.5))[...,None]
-sand=sand*(1-0.45*drop)[...,None]
+sand=sand*(1-0.2*drop)[...,None]
 seabed=tint(sand,0.05)
 save('seabed',seabed,shorefade)
 # ---- 2 kelp reef: Ecklonia rosettes on dark rock
@@ -151,7 +151,7 @@ def kelpbed(mask,dens,palette,rock,seed,rmin=0.5,rmax=0.85,cover=1.0,clump=None)
         sg=np.array([150,148,60],np.float32)*(0.8+0.4*(1-sd/sR))[...,None]
         rk=rk*(1-tuft[...,None]*0.85)+sg*tuft[...,None]*0.85
     out=rk*(1-frond[...,None])+col*frond[...,None]
-    return out*(0.55+0.6*Hs)[...,None]*(1-0.25*drop)[...,None]
+    return out*(0.7+0.4*Hs)[...,None]*(1-0.12*drop)[...,None]
 kelp=kelpbed(REEF,1.6,[[176,132,52],[160,118,44],[190,148,62],[145,108,40]],[128,120,106],21,clump=(4,0.6))
 save('kelp',tint(kelp),soft(REEF,0.3)*shorefade)
 # owner 17 Dec 2026: shallow reef darker so the Bower fingers stand out against the sand
