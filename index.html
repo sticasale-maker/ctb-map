@@ -139,7 +139,7 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   const pdet=L.geoJSON(PD,{style:f=>PDS[f.properties.kind],interactive:false});   // inset from the hand-drawn map: slabs, rocks, kelp, coral colonies
   add('lines','Pocillopora transect and pins',L.layerGroup([pdet,L.geoJSON(zf('pocillopora'),{style:{color:'#ed1c24',weight:3}}),...pf('pocillopora').features.map(pin)]),'#ff66aa',false);
   // owner 17 Dec 2026: Motorbike 1 (the only intact frame) drawn as an overgrown frame; 3.5 m wide when zoomed in, never under 64 px
-  const bikeIco=()=>{const z=map.getZoom(),mpp=156543.03*Math.cos(-33.799*Math.PI/180)/2**z,w=Math.max(84,Math.round(4.6/mpp)),h=Math.round(w*130/220);
+  const bikeIco=()=>{const z=map.getZoom(),mpp=156543.03*Math.cos(-33.799*Math.PI/180)/2**z,w=Math.max(64,Math.round(3.5/mpp)),h=Math.round(w*130/220);
     return L.divIcon({className:'bike',iconSize:[w,h],iconAnchor:[w/2,h*0.85],html:`<img src="img/motorbike.svg?v=${TV}" width="${w}" height="${h}" alt="">`})};
   const bikes=[];map.on('zoomend',()=>bikes.forEach(m=>m.setIcon(bikeIco())));
   const pt=(k,c,shape)=>L.layerGroup(pf(k).features.map(f=>{const p=f.properties,bike=k==='objects'&&p.name==='Motorbike 1',m=L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:bike?bikeIco():ico(c,shape==='x'?16:12,shape)});if(bike)bikes.push(m);
