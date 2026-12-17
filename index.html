@@ -37,6 +37,7 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
 .mlbl{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;background:#0d2b3a;color:#fff;border:0;border-radius:4px;font:600 11px ui-monospace,Consolas,monospace;padding:1px 5px;box-shadow:none}
 .measuring .leaflet-marker-icon,.measuring .leaflet-interactive{pointer-events:none!important}
 .measuring #map,.measuring .leaflet-container{cursor:crosshair}
+.poo.small img{filter:drop-shadow(0 0 1.5px #fff6d8) drop-shadow(0 0 1px #fff6d8)}
 </style></head><body>
 <div id="map"></div>
 <button id="tog" onclick="document.querySelector('.panel').classList.toggle('open')">Layers</button>
@@ -128,7 +129,11 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
     add('points','Weedy seadragons (last 12 months)',lay,'#ff7a1a');
   }).catch(()=>{});
   // owner 18 Dec 2026: Poo Rock drawn top-down at true size, footprint from the NSW aerial
-  L.imageOverlay('img/poorock.svg?v='+TV,[[-33.8007102,151.2964663],[-33.8006726,151.2965203]],{interactive:false}).addTo(map);
+  // owner 18 Dec 2026: important for swimmers, so never smaller than 30 px when zoomed out
+  const pooIco=()=>{const z=map.getZoom(),mpp=156543.03*Math.cos(-33.8007*Math.PI/180)/2**z,w=Math.max(34,Math.round(5/mpp)),h=Math.round(w*125/150);
+    return L.divIcon({className:'poo'+(5/mpp<34?' small':''),iconSize:[w,h],iconAnchor:[Math.round(w*80/150),Math.round(h*55/125)],html:`<img src="img/poorock.svg?v=${TV}" width="${w}" height="${h}" alt="">`})};
+  const poo=L.marker([-33.80068914507994,151.2964950946218],{icon:pooIco(),interactive:false,zIndexOffset:-500}).addTo(map);
+  map.on('zoomend',()=>poo.setIcon(pooIco()));
   add('points','Place names',L.layerGroup(pf('names').features.map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'',iconSize:[0,0]})}).bindTooltip(f.properties.name,{permanent:true,direction:f.properties.dir||'center',offset:f.properties.off||(f.properties.dir?[-4,0]:[0,0]),className:'lbl area'}))),null);
   map.fitBounds([[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],{padding:[0,0]});
 });
