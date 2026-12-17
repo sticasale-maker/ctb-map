@@ -17,7 +17,7 @@ Dsm=cv2.GaussianBlur(Df,(0,0),4)   # ~8 m: colours blend smoothly between depths
 D=cv2.remap(Dsm,MX,MY,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
 D=cv2.GaussianBlur(D,(0,0),15)   # 3 m at 0.2 m/px: no stair-steps from the 2 m source grid
 #        depth  colour            alpha
-R=[(0,(150,235,225),0.10),(2,(80,200,205),0.22),(4,(40,160,190),0.36),(6,(22,120,170),0.50),(8,(14,88,145),0.62),(11,(8,58,112),0.74),(16,(4,34,78),0.84)]
+R=[(0,(150,235,225),0.10),(2,(80,200,205),0.22),(4,(40,160,190),0.36),(6,(22,120,170),0.50),(8,(20,100,155),0.56),(11,(16,78,132),0.64),(16,(12,58,108),0.70)]   # deep lightened 18 Dec 2026 (owner)
 d=[r[0] for r in R]
 rgb=np.stack([np.interp(D,d,[r[1][c] for r in R]) for c in range(3)],-1)
 a=np.interp(D,d,[r[2] for r in R])
