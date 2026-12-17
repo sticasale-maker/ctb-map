@@ -34,17 +34,13 @@
       <path d="M84 84 L24 100" stroke-width="9"/>
       <path d="M84 90 L26 106" stroke-width="6"/>
     </g>
-    <!-- engine and gearbox block, heavily encrusted -->
-    <path filter="url(#rough)" d="M100 54 L132 52 Q142 56 140 70 L136 92 L98 96 Q90 88 92 70 Q92 56 100 54Z" fill="url(#enc)"/>
     <!-- axle stubs -->
     <circle cx="24" cy="102" r="6" fill="#3a2a2e"/><circle cx="200" cy="106" r="5.5" fill="#3a2a2e"/>
   </g>
-  <!-- cylinder fins hint -->
-  <g stroke="#2a1d22" stroke-width="1.6" opacity="0.6"><path d="M104 62 L128 61"/><path d="M103 68 L130 67"/><path d="M102 74 L131 73"/></g>
   <!-- purple coralline and red turf blotches -->
   <g fill="#a2628c" opacity="0.8">
     <circle cx="44" cy="43" r="3.5"/><circle cx="92" cy="47" r="3"/><circle cx="140" cy="42" r="3.5"/>
-    <circle cx="116" cy="84" r="4.5"/><circle cx="182" cy="66" r="3"/><circle cx="52" cy="94" r="3"/><circle cx="150" cy="80" r="3"/>
+    <circle cx="182" cy="66" r="3"/><circle cx="52" cy="94" r="3"/><circle cx="150" cy="80" r="3"/>
   </g>
   <!-- pale finger sponges with openings -->
   <g fill="#dcd8c4" stroke="#8d8a78" stroke-width="0.8">
