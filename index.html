@@ -62,6 +62,10 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
 .zlow .badge .nm{display:none}
 .infoi{width:22px;height:22px;box-sizing:border-box;border-radius:50%;background:#1565c0;border:2px solid #fff;color:#fff;font:italic 700 14px/18px Georgia,serif;text-align:center;box-shadow:0 0 4px rgba(0,0,0,.6);cursor:pointer}
 .rules ul{margin:4px 0 6px;padding-left:18px}.rules li{margin:2px 0}
+.coffee{display:flex;gap:10px;align-items:center;margin:12px 0 4px;padding:10px;background:#f6e7c8;border:1px solid rgba(224,152,47,.45);border-left:4px solid #e0982f;border-radius:10px;color:#0d2b3a;text-decoration:none}
+.coffee:hover{background:#f1dcb2}.coffee svg{flex:none;width:26px;height:26px;fill:none;stroke:#c97d1a;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.coffee small{display:block;color:#5b5240;font-size:12px;margin-top:2px}
+body.slate .coffee{display:none}
+.share{display:flex;gap:10px;align-items:center}.share img{flex:none;border-radius:6px;background:#fff}.share>div{flex:1}.share small{color:#556}
 .tool{display:block;width:100%;margin:4px 0;border:0;border-radius:6px;padding:6px 8px;background:#0d2b3a;color:#fff;font-weight:600;cursor:pointer;text-align:left}
 .panel a.small{font-size:11px;margin-left:21px}
 #condBox{display:none;font-size:12px;margin:2px 0 4px}#condBox input{width:100%}#condBox .na,#condBox.none{color:#8a8f96}
@@ -95,10 +99,14 @@ body.slate #slate{display:block;width:281mm;font:11px/1.3 system-ui,sans-serif;c
  <h2>Habitats</h2><div id="g-hab"></div><div id="hablegend" class="hleg" style="display:none"></div>
  <h2>Lines and areas</h2><div id="g-lines"></div>
  <h2>Things to find</h2><div id="g-points"></div>
- <h2>Access, safety and stories</h2><div id="g-safety"></div><a href="#" id="rulesLink" class="small">Reserve rules: what you can and can't do &rarr;</a>
+ <h2>Access, safety and stories</h2><div id="g-safety"></div>
  <h2>Conditions (forecast)</h2><div id="g-cond"><label><input type="checkbox" id="condOn"> Swell and wind chop</label>
   <div id="condBox"><input type="range" id="condT" min="0" max="0" value="0"><div id="condTxt"></div></div></div>
+ <h2>Share the map</h2><div class="share"><img src="img/qr-ctb-map.png" width="120" height="120" alt="QR code for app.viz.net.au/ctb-map"><div>
+  <small>Scan to open the map</small><button class="tool" id="copyBtn">Copy address</button><button class="tool" id="shareBtn" hidden>Share…</button></div></div>
  <h2>Print</h2><button class="tool" id="slateBtn">Print a dive slate (this view, these layers)</button>
+ <a class="coffee" href="https://buymeacoffee.com/swimmanly" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5c-.6.9.6 1.6 0 2.5M12 3.5c-.6.9.6 1.6 0 2.5"/></svg>
+  <span><b>Free to use, not free to run</b><small>If you'd like to help with the running costs, you can shout the map a coffee. If not, no worries: it's here for everyone either way.</small></span></a>
  <div class="note">Depths are below chart datum (zero tide). Positions: GPS where published on viz.net.au, otherwise from the hand-drawn map (a few metres). Not for navigation. Aerial imagery © Spatial Services NSW. Reserve boundary © NSW DPIRD (CC BY 4.0). Depth contours from NSW Marine LiDAR 2018 © NSW DCCEEW (SEED, CC BY), converted to zero tide; our own readings (2020-2026) run 1-2 m deeper. Streets and buildings © OpenStreetMap contributors (ODbL). CC BY-NC-ND.</div>
 </div>
 <script>
@@ -373,13 +381,20 @@ const RULES = `<div class="rules"><b>Cabbage Tree Bay Aquatic Reserve</b><br>A n
  <li>No dogs on the beaches or in the reserve.</li></ul>
  <a href="https://www.dpi.nsw.gov.au/fishing/marine-protected-areas/aquatic-reserves/cabbage-tree-bay-aquatic-reserve" target="_blank" rel="noopener">The rules from NSW DPIRD &rarr;</a></div>`;
 const openRules = (ll) => L.popup({ maxWidth: 280 }).setLatLng(ll || map.getCenter()).setContent(RULES).openOn(map);
-document.getElementById('rulesLink').onclick = e => { e.preventDefault(); openRules(); };
 // owner 18 Dec 2026: the rules were hard to find (link low in the panel, boundary off by default): a link at the top of the
 // panel and a pink (i) by the reserve's name on the map, always shown
 document.querySelector('.rulestop').onclick = e => { e.preventDefault(); if (innerWidth < 700) document.querySelector('.panel').classList.remove('open'); openRules(); };
 const RZ = [-33.7982668, 151.2939234];   // the reserve's name label; the (i) sits just under its centre
 L.marker(RZ, { zIndexOffset: 500, icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, -10], html: '<div class="infoi rz">i</div>' }) }).on('click', () => openRules(RZ)).addTo(map);
 
+// ---- Share the map (owner 19 Dec 2026): a QR code (a fixed picture, works offline), copy the address, the phone's own share sheet
+{ const URL0 = 'https://app.viz.net.au/ctb-map/', cb = document.getElementById('copyBtn'), sb = document.getElementById('shareBtn');
+  const said = (b, t) => { const o = b.textContent; b.textContent = t; setTimeout(() => b.textContent = o, 1800); };
+  cb.onclick = async () => { try { await navigator.clipboard.writeText(URL0); said(cb, 'Copied ✓'); }
+    catch (e) { const t = document.createElement('textarea'); t.value = URL0; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} t.remove();
+      if (ok) said(cb, 'Copied ✓'); else cb.previousElementSibling.textContent = URL0; } };   // last resort: show the address to copy by hand
+  if (navigator.share) { sb.hidden = false; sb.onclick = () => navigator.share({ title: 'The underwater map of Cabbage Tree Bay', url: URL0 }).catch(() => {}); } }
 // ---- Printable dive slate: what is on screen, with the layers that are switched on, on one A4 landscape page
 document.getElementById('slateBtn').onclick = () => {
   const keep = { c: map.getCenter(), z: map.getZoom() };
