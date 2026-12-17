@@ -59,7 +59,14 @@ fetch('data/contours_seed2018.geojson').then(r=>r.json()).then(C=>{
 // owner 19 Dec 2026: the South Steyne to Shelly Beach swim, about 40 m off the low-tide shoreline, and the 60 m keep-clear
 // zone around it (Transport for NSW Maritime: stay 60 m away from people in the water; under 6 knots within 60 m)
 map.createPane('swim').style.zIndex=300;
-fetch('data/swimzone.geojson').then(r=>r.json()).then(G=>{
+let swimZ=null,DG=null;
+// owner 19 Dec 2026: the bar checks all three rules, not only the seagrass: the swimmers' zone, 8 m at mid tide, then seagrass.
+// Depth comes from the same NSW 2018 LiDAR grid as the lines (zero tide), plus 0.925 m to mid tide.
+fetch('data/depth_seed2018.json').then(r=>r.json()).then(M=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=M.w;c.height=M.h;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);DG={M,px:x.getImageData(0,0,M.w,M.h).data}};im.src='data/depth_seed2018.png'});
+function depthMid(lo,la){if(!DG)return null;const M=DG.M,x=Math.floor((lo-M.W)/(M.E-M.W)*M.w),y=Math.floor((M.N-la)/(M.N-M.S)*M.h);
+  if(x<0||y<0||x>=M.w||y>=M.h)return null;const v=DG.px[(y*M.w+x)*4];return v===255?null:v*M.scale+0.925}
+fetch('data/swimzone.geojson').then(r=>r.json()).then(G=>{swimZ=G.features.find(f=>f.properties.kind==='swimzone').geometry.coordinates;
   L.geoJSON({type:'FeatureCollection',features:G.features.filter(f=>f.properties.kind==='swimzone')},{pane:'swim',interactive:false,
     style:{color:'#e65100',weight:2,dashArray:'6 5',fillColor:'#ff7800',fillOpacity:.28}}).addTo(map);
   const P=G.features.find(f=>f.properties.kind==='swimpath');
@@ -97,7 +104,12 @@ function show(pos){const {latitude:la,longitude:lo,accuracy:a}=pos.coords;
   if(!me){me=L.circleMarker([la,lo],{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);acc=L.circle([la,lo],{radius:a,weight:1,color:'#1a73e8',fillOpacity:.12}).addTo(map);map.setView([la,lo],19)}
   else{me.setLatLng([la,lo]);acc.setLatLng([la,lo]).setRadius(a)}
   const r=check(lo,la),bar=document.getElementById('bar'),m=document.getElementById('msg');const ac=`GPS accurate to about ${Math.round(a)} m`;
-  if(r.inside){bar.className='on';m.innerHTML=`You are over seagrass<span id="sub">Please don't anchor here. ${ac}</span>`}
+  const dm=depthMid(lo,la),inZ=swimZ&&swimZ.some(P=>inRing(toXY(lo,la),P[0])),D=dm==null?'':`about ${dm<8?Math.min(7.9,Math.round(dm*10)/10):Math.floor(dm)} m deep at mid tide`;   // never rounds a shallow spot up to 8
+  if(inZ){bar.className='on';m.innerHTML=`In the swimmers' zone<span id="sub">Keep 60 m from people in the water, under 6 knots. Don't anchor here. ${ac}</span>`}
+  else if(r.inside){bar.className='on';m.innerHTML=`You are over seagrass<span id="sub">Please don't anchor here. ${ac}</span>`}
+  else if(dm!=null&&dm<8){bar.className='near';m.innerHTML=`Too shallow to anchor<span id="sub">${D[0].toUpperCase()+D.slice(1)}. Anchor deeper than 8 m, past the white line. ${ac}</span>`}
+  else if(dm!=null&&r.d<=40){bar.className='near';m.innerHTML=`${Math.round(r.d)} m from seagrass<span id="sub">Deep enough (${D}), but an anchor chain can swing this far. ${ac}</span>`}
+  else if(dm!=null){bar.className='clear';m.innerHTML=`OK to anchor here<span id="sub">${D[0].toUpperCase()+D.slice(1)}, ${Math.round(r.d)} m from seagrass, clear of the swimmers. ${ac}</span>`}
   else if(!r.surveyed&&r.d>30){bar.className='unk';m.innerHTML=`Outside the surveyed area<span id="sub">Seagrass here is not mapped yet. ${ac}</span>`}
   else if(r.d<=40){bar.className='near';m.innerHTML=`${Math.round(r.d)} m from seagrass<span id="sub">At 8-10 m depth an anchor chain can swing this far. ${ac}</span>`}
   else{bar.className='clear';m.innerHTML=`${Math.round(r.d)} m from seagrass<span id="sub">${ac}</span>`}}
