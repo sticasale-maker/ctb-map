@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seagrass Spy (test)</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg:#0b1d2e; --card:#12283d; --ink:#e8f1f8; --dim:#9db3c6; --acc:#3fb6e8; --warn:#f2b84b; --bad:#ff6b6b; --ok:#5fd38d; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  header { padding:14px 16px 6px; }
+  h1 { font-size:19px; margin:0 0 4px; }
+  .note { color:var(--dim); font-size:13px; }
+  .stub { display:inline-block; background:var(--warn); color:#222; font-weight:700; font-size:11px; padding:1px 6px; border-radius:4px; vertical-align:middle; margin-left:6px; }
+  main { display:grid; gap:12px; padding:8px 12px 40px; grid-template-columns: 1fr; }
+  @media (min-width: 1100px) { main { grid-template-columns: 1fr 1fr; } #mapCard, #resultCard { grid-column: 1 / -1; } }
+  .card { background:var(--card); border-radius:12px; padding:12px; }
+  .card h2 { font-size:16px; margin:0 0 8px; display:flex; align-items:center; gap:8px; }
+  .badge { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--acc); color:#04121e; font-weight:800; font-size:13px; }
+  canvas.view { width:100%; height:46vh; min-height:260px; background:#06121d; border-radius:8px; touch-action:none; display:block; cursor:crosshair; }
+  #mapCanvas { height:62vh; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0; }
+  button, .file { background:#1d3d5a; color:var(--ink); border:1px solid #2d5878; border-radius:8px; padding:7px 11px; font:inherit; font-size:14px; cursor:pointer; }
+  button.on { background:var(--acc); color:#04121e; border-color:var(--acc); font-weight:700; }
+  button:disabled { opacity:.45; cursor:default; }
+  .file input { display:none; }
+  select, input[type=number] { width:70px; background:#06121d; color:var(--ink); border:1px solid #2d5878; border-radius:6px; padding:5px; font:inherit; }
+  ul.pairs { list-style:none; margin:6px 0 0; padding:0; font-size:13px; }
+  ul.pairs li { display:flex; justify-content:space-between; gap:8px; padding:3px 0; border-bottom:1px solid #1c3650; }
+  ul.pairs li span.res { color:var(--dim); }
+  ul.pairs button { padding:0 7px; font-size:12px; }
+  .status { font-size:13px; color:var(--dim); margin-top:6px; min-height:1.2em; }
+  .status.err { color:var(--bad); }
+  .status.good { color:var(--ok); }
+  #picker { display:none; position:fixed; left:50%; bottom:12px; transform:translateX(-50%); width:min(560px, 94vw); background:#173450; border:1px solid var(--acc); border-radius:12px; padding:12px; z-index:10; box-shadow:0 8px 30px #0008; }
+  #picker h3 { margin:0 0 8px; font-size:15px; }
+  #picker .opts { display:grid; gap:6px; }
+  #picker .opts button { text-align:left; }
+  #verdict { font-size:20px; font-weight:800; margin:2px 0 6px; }
+  #verdict.on { color:var(--bad); } #verdict.off { color:var(--ok); } #verdict.edge { color:var(--warn); }
+  .kv { display:grid; grid-template-columns: max-content 1fr; gap:3px 12px; font-size:14px; }
+  .kv div:nth-child(odd) { color:var(--dim); }
+  .help { font-size:13px; color:var(--dim); }
+  .help ol { margin:4px 0 0 18px; padding:0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Is that boat on the seagrass? <span class="stub">TEST STUB</span></h1>
+  <div class="note">Two photos of the same boat from two different spots, like a sextant fix. Everything runs on this device: no photo is uploaded or saved.</div>
+</header>
+<main>
+  <section class="card" id="card0"></section>
+  <section class="card" id="card1"></section>
+  <section class="card" id="mapCard">
+    <h2>Map <span class="note" id="mapHint"></span></h2>
+    <canvas class="view" id="mapCanvas"></canvas>
+    <div class="row help">Scroll or pinch to zoom, drag to pan. Orange dots are the named landmarks.</div>
+    <div class="row help"><label class="file">Load seagrass survey (KML)<input type="file" accept=".kml,application/vnd.google-earth.kml+xml" id="kmlFile"></label>
+      <span id="sgSource">Seagrass: loading the Dec 2026 survey…</span></div>
+  </section>
+  <section class="card" id="resultCard">
+    <h2>Result</h2>
+    <div id="verdict"></div>
+    <div class="kv" id="resultKv"></div>
+    <div class="row note" style="margin-top:8px">Anchor estimate: water depth
+      <input type="number" id="dMin" value="6" min="1" max="30" step="0.5"> to <input type="number" id="dMax" value="8" min="1" max="30" step="0.5"> m,
+      chain or rope out <input type="number" id="kMin" value="3" min="1" max="10" step="0.5"> to <input type="number" id="kMax" value="5" min="1" max="10" step="0.5"> times the depth</div>
+    <div class="help" style="margin-top:10px">
+      <b>How to use it</b>
+      <ol>
+        <li><b>Take photo here</b> uses the camera and the phone's location; allow it when asked. <b>Load photo</b> reads an existing one: if it has no location, press <b>Where I stood</b> and tap the map.</li>
+        <li>The AI finds the named landmarks and the boat. With the location known, 2 landmarks are enough (1 if the zoom is known); without it, 4 (or 3).</li>
+        <li>If the boat's line crosses seagrass, the page says where on the walk to take the second photo.</li>
+      </ol>
+    </div>
+  </section>
+</main>
+<div id="picker">
+  <h3>Which landmark did you tap?</h3>
+  <div class="opts" id="pickerOpts"></div>
+  <div class="row"><button id="pickerCancel">Cancel</button></div>
+</div>
+<script src="solver.js?v=6"></script>
+<script>
+(function () {
+  'use strict';
+  var BF = window.BoatFix, M = BF.PX_PER_M;
+  var MAP_SCALE = 0.5;            // ctb-map.jpg is CTB@2x.png at half size
+  var DPM = M * MAP_SCALE;        // display px per metre
+  // Landmarks in CTB@2x.png pixels. Approximate: read off the aerial at about 1-3 m.
+  var LANDMARKS = [
+    // headland, for photos from the walk looking east (owner 18 Dec 2026). Positions from the NSW aerial;
+    // checked against headings measured in three Street View panoramas on Marine Parade (viewing only)
+    { id: 'orange',  name: 'Shelly headland: orange sandstone face behind the tip', x: 3234, y: 2483 },
+    { id: 'cliff',   name: 'Shelly headland: tall pale rock face above the boulders, west side', x: 3406, y: 2805 },
+    { id: 'tip',     name: 'Shelly headland: west tip (approx.: the visible edge moves with tide and angle)', x: 3051, y: 2420 },
+    { id: 'shellyN', name: 'Shelly Beach: north end of the sand',                x: 3341, y: 2999 },
+    { id: 'shellyS', name: 'Shelly Beach: south end of the sand',                x: 3320, y: 3375 },
+    { id: 'poolNW',  name: 'Fairy Bower pool: west end of the seaward wall',      x: 1690, y: 3345 },
+    { id: 'poolE',   name: 'Fairy Bower pool: east corner',                      x: 1825, y: 3392 },
+    { id: 'poolSW',  name: 'Fairy Bower pool: south-west corner',                x: 1668, y: 3440 },
+    // west shore, for photos taken from Shelly Beach looking west / north-west
+    { id: 'bowerN',  name: 'Bower point: northern tip of the rocks',             x: 515,  y: 2135 },
+    { id: 'bowerE',  name: 'Bower point: rounded east corner of the rocks',      x: 638,  y: 2254 },
+    { id: 'shoreTurn', name: 'Marine Parade: rock point where the shore turns east (north of the pool)', x: 1082, y: 3145 },
+    { id: 'kiosk',   name: 'Marine Parade: small pale-yellow roof beside the walkway (approx.)', x: 966, y: 3050 }
+  ].map(function (l) { return { id: l.id, name: l.name, X: l.x / M, Y: l.y / M }; });
+  // Map <-> GPS. Fitted 14 Dec 2026 from OpenStreetMap (c) contributors: the Fairy Bower Rock Pool
+  // outline on the pool; Marine Parade, the Shelly Beach outline and the coastline then line up
+  // within about 5 m. Map metres: X east, Y south.
+  var GEO = { lat0: -33.8, lon0: 151.29, kx: 92505.19111961823, ky: 110574, X0: -97.94869205840365, Y0: 510.67747274622786 };
+  function llToMap(lat, lon) { return { x: GEO.X0 + (lon - GEO.lon0) * GEO.kx, y: GEO.Y0 - (lat - GEO.lat0) * GEO.ky }; }
+  function mapToLl(x, y) { return { lat: GEO.lat0 + (GEO.Y0 - y) / GEO.ky, lon: GEO.lon0 + (x - GEO.X0) / GEO.kx }; }
+
+  var photos = [mkPhoto('A'), mkPhoto('B')];
+  var mode = null;          // {i, kind:'landmark'|'boat'}
+  var pending = null;       // {i, u, v} photo tap waiting for its landmark
+  var mapPick = null;       // pending waiting for a map tap
+  var result = null;
+  var seagrass = null;      // {w,h,mask}
+
+  function mkPhoto(name) { return { name: name, img: null, W: 0, H: 0, pairs: [], boat: null, focal35: null, sol: null, rays: null, err: null }; }
+
+  // ---------- zoomable canvas ----------
+  function Viewer(canvas, onTap, draw) {
+    var self = this;
+    this.c = canvas; this.ctx = canvas.getContext('2d'); this.img = null; this.iw = 0; this.ih = 0;
+    this.s = 1; this.ox = 0; this.oy = 0; this.draw = draw;
+    var pts = {}, moved = false, startDist = 0, startS = 1, startMid = null, last = null;
+    function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    canvas.addEventListener('pointerdown', function (e) {
+      canvas.setPointerCapture(e.pointerId); pts[e.pointerId] = pos(e); moved = false; last = pos(e);
+      var ids = Object.keys(pts);
+      if (ids.length === 2) {
+        var a = pts[ids[0]], b = pts[ids[1]]; startDist = Math.hypot(a.x - b.x, a.y - b.y); startS = self.s;
+        startMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; moved = true;
+      }
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return;
+      var p = pos(e), ids = Object.keys(pts);
+      if (ids.length === 2) {
+        pts[e.pointerId] = p;
+        var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y);
+        var mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        self.zoomAt(startMid, startS * d / startDist / self.s);
+        self.ox += mid.x - startMid.x; self.oy += mid.y - startMid.y; startMid = mid; self.render(); return;
+      }
+      var dx = p.x - last.x, dy = p.y - last.y;
+      if (Math.hypot(p.x - pts[e.pointerId].x, p.y - pts[e.pointerId].y) > 6) moved = true;
+      if (moved) { self.ox += dx; self.oy += dy; self.render(); }
+      last = p;
+    });
+    function up(e) {
+      if (!pts[e.pointerId]) return;
+      var single = Object.keys(pts).length === 1;
+      delete pts[e.pointerId];
+      if (single && !moved && self.img) {
+        var p = pos(e); onTap((p.x - self.ox) / self.s, (p.y - self.oy) / self.s);
+      }
+    }
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', function (e) { delete pts[e.pointerId]; });
+    canvas.addEventListener('wheel', function (e) {
+      e.preventDefault(); self.zoomAt(pos(e), Math.exp(-e.deltaY * 0.0015)); self.render();
+    }, { passive: false });
+    window.addEventListener('resize', function () { self.resize(); });
+    this.resize();
+  }
+  Viewer.prototype.resize = function () {
+    var r = this.c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    this.c.width = Math.round(r.width * d); this.c.height = Math.round(r.height * d); this.cw = r.width; this.ch = r.height;
+    this.render();
+  };
+  Viewer.prototype.setImage = function (img, w, h) { this.img = img; this.iw = w; this.ih = h; this.fit(); };
+  Viewer.prototype.fit = function () {
+    if (!this.img) return;
+    this.s = Math.min(this.cw / this.iw, this.ch / this.ih);
+    this.ox = (this.cw - this.iw * this.s) / 2; this.oy = (this.ch - this.ih * this.s) / 2; this.render();
+  };
+  Viewer.prototype.zoomAt = function (p, k) {
+    var ns = Math.max(0.05, Math.min(40, this.s * k)); k = ns / this.s;
+    this.ox = p.x - (p.x - this.ox) * k; this.oy = p.y - (p.y - this.oy) * k; this.s = ns;
+  };
+  Viewer.prototype.render = function () {
+    var ctx = this.ctx, d = window.devicePixelRatio || 1;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, this.c.width, this.c.height);
+    if (!this.img) {
+      ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#5d7a92'; ctx.font = '14px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText('Load a photo', this.cw / 2, this.ch / 2); return;
+    }
+    ctx.setTransform(d * this.s, 0, 0, d * this.s, d * this.ox, d * this.oy);
+    ctx.drawImage(this.img, 0, 0, this.iw, this.ih);
+    if (this.draw) this.draw(ctx, this.s);
+  };
+
+  // ---------- photo cards ----------
+  var viewers = [];
+  photos.forEach(function (ph, i) {
+    var card = document.getElementById('card' + i);
+    card.innerHTML =
+      '<h2><span class="badge">' + ph.name + '</span> Photo ' + ph.name + ' <span class="note" id="hint' + i + '"></span></h2>' +
+      '<canvas class="view" id="pc' + i + '"></canvas>' +
+      '<div class="row">' +
+        '<label class="file" id="camL' + i + '">Take photo here<input type="file" accept="image/*" capture="environment" id="cam' + i + '"></label>' +
+        '<label class="file">Load photo<input type="file" accept="image/*" id="file' + i + '"></label>' +
+        '<button id="ws' + i + '" disabled>Where I stood</button>' +
+        '<button id="lm' + i + '" disabled>Add by hand</button>' +
+        '<button id="bt' + i + '" disabled>Pick the boat</button>' +
+        '<button id="cl' + i + '" disabled>Clear</button>' +
+      '</div>' +
+      '<div class="row note">Zoom used, if you know it: ' +
+        '<select id="zp' + i + '"><option value="">not sure</option><option value="13">0.5x (13 mm)</option>' +
+        '<option value="24">1x newer iPhone (24 mm)</option><option value="26">1x older iPhone (26 mm)</option>' +
+        '<option value="48">2x (48 mm)</option><option value="77">3x (77 mm)</option><option value="120">5x (120 mm)</option></select>' +
+        ' or mm: <input type="number" id="fl' + i + '" min="10" max="300" step="1" placeholder="?"> ' +
+        '<span>Lets 3 landmarks do instead of 4.</span></div>' +
+      '<div class="row note" id="pos' + i + '">Where it was taken: unknown</div>' +
+      '<ul class="pairs" id="pairs' + i + '"></ul>' +
+      '<div class="status" id="st' + i + '"></div>';
+    viewers[i] = new Viewer(document.getElementById('pc' + i), function (x, y) { photoTap(i, x, y); }, function (ctx, s) { drawPhoto(i, ctx, s); });
+    document.getElementById('file' + i).addEventListener('change', function (e) {
+      var f = e.target.files[0]; if (!f) return; e.target.value = '';
+      openFile(i, f, null);
+    });
+    // Taking the photo in the page: ask the phone where it is as the camera opens, and again
+    // when the photo comes back; keep the more accurate fix. Nothing leaves the phone.
+    document.getElementById('camL' + i).addEventListener('click', function () { askGps(i); });
+    document.getElementById('cam' + i).addEventListener('change', function (e) {
+      var f = e.target.files[0]; if (!f) return; e.target.value = '';
+      askGps(i); openFile(i, f, 'camera');
+    });
+    document.getElementById('ws' + i).onclick = function () {
+      standPick = (standPick === i) ? null : i;
+      document.getElementById('mapHint').textContent = standPick === null ? '' : '- tap where photo ' + ph.name + ' was taken';
+      if (standPick !== null) document.getElementById('mapCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    document.getElementById('lm' + i).onclick = function () { setMode(i, 'landmark'); };
+    document.getElementById('bt' + i).onclick = function () { setMode(i, 'boat'); };
+    document.getElementById('cl' + i).onclick = function () {
+      ph.pairs = []; ph.boat = null; ph.sol = null; ph.rays = null; ph.err = null; mode = null; refresh(i);
+    };
+    document.getElementById('fl' + i).addEventListener('change', function (e) {
+      var v = parseFloat(e.target.value); ph.focal35 = v > 0 ? v : null;
+      document.getElementById('zp' + i).value = ''; solvePhoto(i);
+    });
+    document.getElementById('zp' + i).addEventListener('change', function (e) {
+      var v = parseFloat(e.target.value); ph.focal35 = v > 0 ? v : null;
+      document.getElementById('fl' + i).value = v > 0 ? v : ''; solvePhoto(i);
+    });
+  });
+
+  // ---------- where the photo was taken ----------
+  var standPick = null;
+  var gpsPending = {};
+  function askGps(i) {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(function (p) {
+      var c = p.coords, m = llToMap(c.latitude, c.longitude);
+      var fix = { x: m.x, y: m.y, sigma: Math.max(5, c.accuracy), src: 'phone location', t: Date.now() };
+      if (m.x < -300 || m.x > 1200 || m.y < -300 || m.y > 950) { fix.away = true; }
+      var cur = gpsPending[i];
+      if (!cur || Date.now() - cur.t > 120000 || fix.sigma < cur.sigma) gpsPending[i] = fix;
+      if (photos[i].img && photos[i].src === 'camera') setPos(i, gpsPending[i]);
+    }, function () {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  }
+  function setPos(i, pos) {
+    var ph = photos[i], el = document.getElementById('pos' + i);
+    if (pos && pos.away) { ph.pos = null; el.textContent = 'Where it was taken: the phone says it is not at Cabbage Tree Bay, so its location is ignored.'; solvePhoto(i); return; }
+    ph.pos = pos || null;
+    el.textContent = 'Where it was taken: ' + (pos ? pos.src + ' (\u00b1' + Math.round(pos.sigma) + ' m)' : 'unknown') +
+      (pos ? '' : '. Tap "Where I stood", then the map, if you know.');
+    solvePhoto(i);
+  }
+  function openFile(i, f, src) {
+    var rd = new FileReader();
+    rd.onload = function () {
+      var ex = readExif(rd.result) || {};
+      var img = new Image();
+      img.onload = function () {
+        loadPhoto(i, img, { src: src });
+        var ph = photos[i];
+        if (ex.focal35 > 0 && !ph.focal35) {
+          ph.focal35 = ex.focal35; document.getElementById('fl' + i).value = ex.focal35;
+          document.getElementById('zp' + i).value = '';
+        }
+        if (src === 'camera' && gpsPending[i] && Date.now() - gpsPending[i].t < 120000) setPos(i, gpsPending[i]);
+        else if (ex.lat != null) { var m = llToMap(ex.lat, ex.lon); setPos(i, { x: m.x, y: m.y, sigma: 10, src: 'photo file location', away: m.x < -300 || m.x > 1200 || m.y < -300 || m.y > 950 }); }
+        else setPos(i, null);
+      };
+      img.src = URL.createObjectURL(f);
+    };
+    rd.readAsArrayBuffer(f.slice(0, 256 * 1024));
+  }
+  // Minimal EXIF reader: GPS latitude/longitude and 35 mm-equivalent focal length, if present.
+  // Phones often strip GPS when a photo is shared or picked from the library; WhatsApp strips all.
+  function readExif(buf) {
+    var v = new DataView(buf);
+    if (v.byteLength < 4 || v.getUint16(0) !== 0xFFD8) return null;
+    var o = 2;
+    while (o + 4 < v.byteLength) {
+      var mk = v.getUint16(o), len = v.getUint16(o + 2);
+      if (mk === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) return parseTiff(v, o + 10);
+      if ((mk & 0xFF00) !== 0xFF00) return null;
+      o += 2 + len;
+    }
+    return null;
+  }
+  function parseTiff(v, t) {
+    var le = v.getUint16(t) === 0x4949;
+    function u16(p) { return v.getUint16(p, le); } function u32(p) { return v.getUint32(p, le); }
+    function ifd(p) { var n = u16(t + p), out = {}; for (var k = 0; k < n; k++) { var e = t + p + 2 + k * 12; out[u16(e)] = { type: u16(e + 2), count: u32(e + 4), off: e + 8 }; } return out; }
+    function rat(e, idx) { var p = t + u32(e.off) + idx * 8; return u32(p) / (u32(p + 4) || 1); }
+    function short(e) { return e.type === 3 ? u16(e.off) : u32(e.off); }
+    var out = {};
+    try {
+      var i0 = ifd(u32(t + 4));
+      if (i0[0x8769]) { var ex = ifd(u32(i0[0x8769].off)); if (ex[0xA405]) out.focal35 = short(ex[0xA405]); }
+      if (i0[0x8825]) {
+        var g = ifd(u32(i0[0x8825].off));
+        if (g[2] && g[4]) {
+          var dms = function (e) { return rat(e, 0) + rat(e, 1) / 60 + rat(e, 2) / 3600; };
+          var lat = dms(g[2]), lon = dms(g[4]);
+          if (g[1] && String.fromCharCode(v.getUint8(g[1].off)) === 'S') lat = -lat;
+          if (g[3] && String.fromCharCode(v.getUint8(g[3].off)) === 'W') lon = -lon;
+          out.lat = lat; out.lon = lon;
+        }
+      }
+    } catch (e) { }
+    return out;
+  }
+
+  function loadPhoto(i, img, opts) {
+    var ph = photos[i];
+    ph.src = opts && opts.src || null; ph.pos = opts && opts.pos || null;
+    ph.img = img; ph.W = img.naturalWidth; ph.H = img.naturalHeight; ph.pairs = []; ph.boat = null; ph.boats = []; ph.sol = null; ph.rays = null; ph.err = null;
+    viewers[i].setImage(img, ph.W, ph.H);
+    ['lm', 'bt', 'cl', 'ws'].forEach(function (k) { document.getElementById(k + i).disabled = false; });
+    mode = null; setMode(i, 'boat'); setMode(i, 'boat'); // clear any mode
+    if (!(opts && opts.noAI)) aiRead(i);
+  }
+
+  // ---------- AI landmark reading (Worker /boatfix-landmarks) ----------
+  // The photo goes to the Worker, which asks Claude Haiku 5.5 where each named landmark and each
+  // boat is. Nothing is stored there. ?worker=<origin> points the stub at a local test server.
+  var WORKER = (new URLSearchParams(location.search).get('worker')) || 'https://bold-rain-6ded.sticasale.workers.dev';
+  var AI_MAX_EDGE = 1568;
+  function aiRead(i) {
+    var ph = photos[i], k = Math.min(1, AI_MAX_EDGE / Math.max(ph.W, ph.H));
+    var w = Math.round(ph.W * k), h = Math.round(ph.H * k);
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(ph.img, 0, 0, w, h);
+    var b64 = c.toDataURL('image/jpeg', 0.88).split(',')[1];
+    ph.aiBusy = true; setStatus(i, 'Finding the landmarks and the boat...', '');
+    fetch(WORKER + '/boatfix-landmarks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: b64, w: w, h: h }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; }); })
+      .then(function (j) {
+        ph.aiBusy = false;
+        var back = ph.W / w;
+        (j.landmarks || []).forEach(function (a) {
+          var l = LANDMARKS.filter(function (x) { return x.id === a.id; })[0];
+          if (!l) return;
+          ph.pairs.push({ u: a.x * back, v: a.y * back, X: l.X, Y: l.Y, lmId: l.id, label: l.name, ai: true });
+        });
+        ph.boats = (j.boats || []).map(function (b) {
+          var o = { u: b.x * back, v: b.y * back };
+          if (b.bow && b.stern) { o.bowU = b.bow.x * back; o.sternU = b.stern.x * back; o.bowV = b.bow.y * back; o.sternV = b.stern.y * back; }
+          return o;
+        });
+        if (ph.boats.length === 1) ph.boat = ph.boats[0];
+        else if (ph.boats.length > 1) setMode(i, 'boat');
+        solvePhoto(i);
+      })
+      .catch(function (e) { ph.aiBusy = false; setStatus(i, 'Could not read the photo: ' + e.message, 'err'); });
+  }
+
+  // Fit with every landmark; if they disagree, try leaving out one (or two) and keep the subset
+  // that agrees. The AI sometimes names a landmark that is not really in the photo.
+  var AGREE_PX = 5;
+  function needFor(ph, fixedF) { return ph.pos ? (fixedF ? 1 : 2) : (fixedF ? 3 : 4); }
+  function robustFit(ph, fixedF) {
+    var need = needFor(ph, fixedF), all = ph.pairs.map(function (_, k) { return k; });
+    function fit(idx, grid) {
+      var s = BF.fitCamera(idx.map(function (k) { return ph.pairs[k]; }), ph.W, { fixedF: fixedF, grid: grid, pos: ph.pos });
+      if (s.error) return null;
+      // a camera standing on one of its own landmarks is a degenerate fit, not an answer
+      if (!ph.pos && idx.some(function (k) { var p = ph.pairs[k]; return Math.hypot(p.X - s.x, p.Y - s.y) < 15; })) return null;
+      return { sol: s, idx: idx };
+    }
+    var first = fit(all, 25);
+    if (first && (first.sol.dof <= 0 || first.sol.rms <= AGREE_PX)) return first;
+    var best = null;
+    // a subset only counts if it still has a spare landmark: with none, any 3 (or 4) points fit exactly
+    function consider(idx) {
+      if (idx.length <= need) return;
+      var r = fit(idx, 35);
+      if (r && r.sol.rms <= AGREE_PX && (!best || r.idx.length > best.idx.length || (r.idx.length === best.idx.length && r.sol.rms < best.sol.rms))) best = r;
+    }
+    all.forEach(function (k) { consider(all.filter(function (x) { return x !== k; })); });
+    if (!best) all.forEach(function (a) { all.forEach(function (b) { if (b > a) consider(all.filter(function (x) { return x !== a && x !== b; })); }); });
+    if (best) { var again = fit(best.idx, 25); return again || best; }
+    return first;
+  }
+
+  function setMode(i, kind) {
+    mode = (mode && mode.i === i && mode.kind === kind) ? null : { i: i, kind: kind };
+    photos.forEach(function (_, j) {
+      document.getElementById('lm' + j).classList.toggle('on', !!mode && mode.i === j && mode.kind === 'landmark');
+      document.getElementById('bt' + j).classList.toggle('on', !!mode && mode.i === j && mode.kind === 'boat');
+      var h = document.getElementById('hint' + j);
+      h.textContent = (mode && mode.i === j) ? (mode.kind === 'boat' ? 'tap the boat at its waterline' : 'tap a landmark you can name') : '';
+    });
+  }
+
+  function photoTap(i, x, y) {
+    var ph = photos[i];
+    if (!mode || mode.i !== i) return;
+    if (mode.kind === 'boat') {
+      // snap to the nearest boat the AI found, if the tap is near one
+      var near = null, nd = 60 * ph.W / 1600;
+      (ph.boats || []).forEach(function (b) { var d = Math.hypot(b.u - x, b.v - y); if (d < nd) { nd = d; near = b; } });
+      ph.boat = near || { u: x, v: y }; setMode(i, 'boat'); afterChange(i); return;
+    }
+    pending = { i: i, u: x, v: y }; viewers[i].render(); openPicker();
+  }
+
+  function openPicker() {
+    var ph = photos[pending.i], used = {};
+    ph.pairs.forEach(function (p) { if (p.lmId) used[p.lmId] = 1; });
+    var box = document.getElementById('pickerOpts'); box.innerHTML = '';
+    LANDMARKS.forEach(function (l) {
+      if (used[l.id]) return;
+      var b = document.createElement('button'); b.textContent = l.name;
+      b.onclick = function () { addPair(l.X, l.Y, l.id, l.name); };
+      box.appendChild(b);
+    });
+    var b2 = document.createElement('button'); b2.textContent = 'Something else: pick its exact spot on the map';
+    b2.onclick = function () {
+      mapPick = pending; closePicker(false);
+      document.getElementById('mapHint').textContent = '- tap the spot you tapped in photo ' + photos[mapPick.i].name;
+      document.getElementById('mapCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    box.appendChild(b2);
+    document.getElementById('picker').style.display = 'block';
+  }
+  function closePicker(clear) {
+    document.getElementById('picker').style.display = 'none';
+    if (clear !== false) { pending = null; photos.forEach(function (_, j) { viewers[j].render(); }); }
+  }
+  document.getElementById('pickerCancel').onclick = function () { closePicker(); };
+
+  function addPair(X, Y, lmId, label) {
+    var p = pending || mapPick, ph = photos[p.i];
+    ph.pairs.push({ u: p.u, v: p.v, X: X, Y: Y, lmId: lmId || null, label: label });
+    pending = null; mapPick = null; document.getElementById('mapHint').textContent = '';
+    closePicker(); afterChange(p.i);
+  }
+
+  function afterChange(i) { solvePhoto(i); }
+
+  function solvePhoto(i) {
+    var ph = photos[i];
+    ph.sol = null; ph.rays = null; ph.err = null; ph.used = null;
+    var fixedF = ph.focal35 ? ph.focal35 / 43.27 * Math.hypot(ph.W, ph.H) : 0;
+    var need = needFor(ph, fixedF);
+    if (ph.pairs.length >= need) {
+      setStatus(i, 'Working out where photo ' + ph.name + ' was taken...', '');
+      setTimeout(function () {
+        var r = robustFit(ph, fixedF);
+        if (!r) { ph.err = 'No camera position fits these landmarks.'; }
+        else {
+          ph.sol = r.sol; ph.used = r.idx;
+          if (ph.boat) {
+            var sp = 2.5 * ph.W / 1600;
+            ph.rays = BF.sampleRays(r.idx.map(function (k) { return ph.pairs[k]; }), r.sol, ph.boat.u, 200, sp, 1.5);
+          }
+        }
+        refresh(i); computeResult();
+      }, 30);
+    } else { refresh(i); computeResult(); }
+  }
+
+  function setStatus(i, text, cls) { var el = document.getElementById('st' + i); el.textContent = text; el.className = 'status ' + (cls || ''); }
+
+  function refresh(i) {
+    var ph = photos[i], ul = document.getElementById('pairs' + i); ul.innerHTML = '';
+    ph.pairs.forEach(function (p, k) {
+      var li = document.createElement('li'), res = '';
+      if (ph.sol && ph.used) {
+        var at = ph.used.indexOf(k);
+        res = at < 0 ? ' <span class="res" style="color:var(--warn)">left out: does not fit the others</span>'
+                     : ' <span class="res">' + ph.sol.residuals[at].toFixed(1) + ' px off</span>';
+      }
+      li.innerHTML = '<span>' + (k + 1) + '. ' + p.label + (p.ai ? ' <span class="res">(AI)</span>' : '') + res + '</span>';
+      var del = document.createElement('button'); del.textContent = 'x';
+      del.onclick = function () { ph.pairs.splice(k, 1); afterChange(i); };
+      li.appendChild(del); ul.appendChild(li);
+    });
+    var fixedF = !!ph.focal35, need = needFor(ph, fixedF);
+    if (ph.aiBusy) return;
+    if (ph.img && !ph.sol && !ph.err && ph.pairs.length < need) {
+      setStatus(i, 'Found ' + ph.pairs.length + ' named landmark' + (ph.pairs.length === 1 ? '' : 's') + '; ' + need + ' are needed' +
+        (fixedF ? '.' : ' (or ' + (need - 1) + ' if you choose the zoom you used below).') +
+        (ph.pos ? '' : ' Knowing where it was taken cuts that to 2 (1 with the zoom): "Where I stood".') + (ph.boat ? '' : ' No boat picked yet.'), 'err');
+      viewers[i].render(); mapView.render(); return;
+    }
+    if (!ph.img) setStatus(i, '', '');
+    else if (ph.err) setStatus(i, ph.err, 'err');
+    else if (!ph.sol) setStatus(i, ph.pairs.length + ' of ' + need + ' landmarks. ' + (ph.boat ? 'Boat tapped.' : 'Boat not tapped yet.'), '');
+    else {
+      var s = ph.sol, msg = 'Taken about ' + Math.round(s.f / Math.hypot(ph.W, ph.H) * 43.27) + ' mm equiv. ';
+      if (s.rms > AGREE_PX) {
+        setStatus(i, 'These landmarks do not fit together (' + s.rms.toFixed(0) + ' px apart): one is probably misread. ' +
+          'Remove the one that looks wrong (x), choose the zoom you used, or add another by hand.', 'err');
+        ph.rays = null; computeResult(); viewers[i].render(); mapView.render(); return;
+      }
+      if (s.pos && s.dof <= 0) msg += 'Position from ' + s.pos.src + ', direction from the landmark' + (ph.used.length > 1 ? 's' : '') + '. No spare landmark to cross-check it.';
+      else if (s.dof <= 0) msg += 'Exact fit: no spare landmark, so no check. Add one more to test it.';
+      else msg += 'Landmarks agree to ' + s.rms.toFixed(1) + ' px (' + s.dof + ' spare).';
+      if (s.alt) msg += ' Warning: another spot fits nearly as well; add a landmark at the other side of the photo.';
+      if (!ph.boat) msg += ' Now tap the boat.';
+      var bad = s.alt || (s.dof > 0 && s.rms > 6);
+      setStatus(i, msg, bad ? 'err' : 'good');
+    }
+    viewers[i].render(); mapView.render();
+  }
+
+  function drawPhoto(i, ctx, s) {
+    var ph = photos[i], r = 9 / s;
+    ctx.lineWidth = 2 / s; ctx.font = (13 / s) + 'px system-ui';
+    ph.pairs.forEach(function (p, k) {
+      ctx.strokeStyle = '#ffb020'; ctx.beginPath(); ctx.arc(p.u, p.v, r, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p.u - r * 1.6, p.v); ctx.lineTo(p.u + r * 1.6, p.v); ctx.moveTo(p.u, p.v - r * 1.6); ctx.lineTo(p.u, p.v + r * 1.6); ctx.stroke();
+      ctx.fillStyle = '#ffb020'; ctx.fillText(String(k + 1), p.u + r * 1.2, p.v - r * 1.2);
+    });
+    if (pending && pending.i === i || mapPick && mapPick.i === i) {
+      var q = pending || mapPick; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(q.u, q.v, r * 1.4, 0, 7); ctx.stroke();
+    }
+    (ph.boats || []).forEach(function (b) {
+      if (b === ph.boat) return;
+      ctx.strokeStyle = 'rgba(255,63,208,.6)'; ctx.setLineDash([4 / s, 4 / s]); ctx.beginPath(); ctx.arc(b.u, b.v, r * 1.3, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    });
+    if (ph.used) ph.pairs.forEach(function (p, k) {
+      if (ph.used.indexOf(k) >= 0) return;
+      ctx.strokeStyle = '#888'; ctx.beginPath(); ctx.moveTo(p.u - r, p.v - r); ctx.lineTo(p.u + r, p.v + r); ctx.moveTo(p.u + r, p.v - r); ctx.lineTo(p.u - r, p.v + r); ctx.stroke();
+    });
+    if (ph.boat) {
+      ctx.strokeStyle = '#ff3fd0'; ctx.lineWidth = 3 / s; ctx.beginPath(); ctx.arc(ph.boat.u, ph.boat.v, r * 1.3, 0, 7); ctx.stroke();
+      ctx.fillStyle = '#ff3fd0'; ctx.fillText('boat', ph.boat.u + r * 1.5, ph.boat.v + r * 0.4);
+    }
+  }
+
+  // ---------- map ----------
+  var mapView = new Viewer(document.getElementById('mapCanvas'), mapTap, drawMap);
+  var mapImg = new Image();
+  mapImg.onload = function () {
+    mapView.setImage(mapImg, mapImg.naturalWidth, mapImg.naturalHeight);
+    // start zoomed on the bay
+    var r = mapView; r.s = Math.min(r.cw / 1700, r.ch / 900); r.ox = r.cw / 2 - 1250 * r.s; r.oy = r.ch / 2 - 1380 * r.s; r.render();
+    buildSeagrassMask();
+  };
+  mapImg.src = 'ctb-map.jpg';
+
+  // Default seagrass: the Dec 2026 video survey outline, the same one the live map and boat.html use
+  // (seagrass-2026.json, every cover band from 10%). Rasterised to the map grid; a loaded KML still replaces it.
+  var sg2026 = null;
+  function buildSeagrassMask() {
+    fetch('seagrass-2026.json?v=1').then(function (r) { return r.json(); }).then(function (S) {
+      var c = document.createElement('canvas'); c.width = mapImg.naturalWidth; c.height = mapImg.naturalHeight;
+      var x = c.getContext('2d'), outl = [];
+      S.polys.forEach(function (rings) {
+        rings.forEach(function (ring, k) {
+          var pg = ring.map(function (p) { return llToMap(p[0], p[1]); }); if (!k) outl.push(pg);
+          x.fillStyle = k ? '#000' : '#fff'; x.beginPath();
+          pg.forEach(function (q, i) { if (i) x.lineTo(q.x * DPM, q.y * DPM); else x.moveTo(q.x * DPM, q.y * DPM); });
+          x.closePath(); x.fill();
+        });
+      });
+      var d = x.getImageData(0, 0, c.width, c.height).data, mask = new Uint8Array(c.width * c.height);
+      for (var i = 0, j = 0; i < d.length; i += 4, j++) if (d[i] > 127) mask[j] = 1;
+      seagrass = { w: c.width, h: c.height, mask: mask }; sg2026 = outl;
+      document.getElementById('sgSource').textContent = sgLabel();
+      mapView.render(); computeResult();
+    });
+  }
+  // A GPS survey of the patch edges (KML from a logger or Google Earth) replaces the drawn map.
+  // Every LineString / Polygon / gx:Track becomes one patch outline; an open swim track is closed
+  // from its last point back to its first. Rasterised to the same grid as the drawn mask.
+  var surveyPolys = null;
+  function sgLabel() { return surveyPolys ? 'Seagrass from your GPS survey' : 'Seagrass from the Dec 2026 video survey (as on the live map)'; }
+  function loadKml(text) {
+    var doc = new DOMParser().parseFromString(text, 'application/xml'), polys = [];
+    var lists = [];
+    Array.prototype.forEach.call(doc.getElementsByTagName('coordinates'), function (c) {
+      lists.push(c.textContent.trim().split(/\s+/).map(function (t) { var a = t.split(','); return [+a[1], +a[0]]; }));
+    });
+    Array.prototype.forEach.call(doc.getElementsByTagName('gx:Track'), function (tr) {
+      lists.push(Array.prototype.map.call(tr.getElementsByTagName('gx:coord'), function (c) { var a = c.textContent.trim().split(/\s+/); return [+a[1], +a[0]]; }));
+    });
+    lists.forEach(function (ll) {
+      ll = ll.filter(function (p) { return isFinite(p[0]) && isFinite(p[1]); });
+      if (ll.length < 3) return;
+      polys.push(ll.map(function (p) { return llToMap(p[0], p[1]); }));
+    });
+    if (!polys.length) throw new Error('no outlines found in the file');
+    var c = document.createElement('canvas'); c.width = mapImg.naturalWidth; c.height = mapImg.naturalHeight;
+    var x = c.getContext('2d'); x.fillStyle = '#fff';
+    polys.forEach(function (pg) { x.beginPath(); pg.forEach(function (p, k) { if (k) x.lineTo(p.x * DPM, p.y * DPM); else x.moveTo(p.x * DPM, p.y * DPM); }); x.closePath(); x.fill(); });
+    var d = x.getImageData(0, 0, c.width, c.height).data, mask = new Uint8Array(c.width * c.height);
+    for (var i = 0, j = 0; i < d.length; i += 4, j++) if (d[i] > 127) mask[j] = 1;
+    seagrass = { w: c.width, h: c.height, mask: mask }; surveyPolys = polys;
+    var area = 0; for (var k = 0; k < mask.length; k++) area += mask[k];
+    document.getElementById('sgSource').textContent = 'Seagrass: your survey, ' + polys.length + ' outline' + (polys.length > 1 ? 's' : '') + ', ' + Math.round(area / DPM / DPM) + ' m\u00b2';
+    photos.forEach(function (_, i) { if (photos[i].sol) solvePhoto(i); }); computeResult(); mapView.render();
+  }
+  document.getElementById('kmlFile').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return; e.target.value = '';
+    f.text().then(function (t) { try { loadKml(t); } catch (err) { document.getElementById('sgSource').textContent = 'Could not read that file: ' + err.message; } });
+  });
+
+  function onSeagrass(X, Y) {   // metres -> any seagrass fill within ~1 m
+    if (!seagrass) return false;
+    var cx = Math.round(X * DPM), cy = Math.round(Y * DPM), R = 3;
+    for (var y = cy - R; y <= cy + R; y++) for (var x = cx - R; x <= cx + R; x++) {
+      if (x < 0 || y < 0 || x >= seagrass.w || y >= seagrass.h) continue;
+      if (seagrass.mask[y * seagrass.w + x]) return true;
+    }
+    return false;
+  }
+  function nearestSeagrass(X, Y) {  // metres, up to 150 m
+    if (!seagrass) return null;
+    var cx = Math.round(X * DPM), cy = Math.round(Y * DPM), max = Math.round(150 * DPM), best = Infinity;
+    for (var y = Math.max(0, cy - max); y <= Math.min(seagrass.h - 1, cy + max); y++) {
+      var row = y * seagrass.w;
+      for (var x = Math.max(0, cx - max); x <= Math.min(seagrass.w - 1, cx + max); x++) {
+        if (seagrass.mask[row + x]) { var dd = (x - cx) * (x - cx) + (y - cy) * (y - cy); if (dd < best) best = dd; }
+      }
+    }
+    return best === Infinity ? null : Math.sqrt(best) / DPM;
+  }
+
+  function mapTap(x, y) {
+    if (standPick !== null) {
+      var i = standPick; standPick = null; document.getElementById('mapHint').textContent = '';
+      setPos(i, { x: x / DPM, y: y / DPM, sigma: 10, src: 'tapped on the map' }); return;
+    }
+    if (!mapPick) return;
+    addPair(x / DPM, y / DPM, null, 'Map point (' + Math.round(x / DPM) + ', ' + Math.round(y / DPM) + ' m)');
+  }
+
+  function drawMap(ctx, s) {
+    var lw = 1.5 / s;
+    ctx.font = (12 / s) + 'px system-ui';
+    var drawSg = surveyPolys || sg2026;   // the base picture still shows the old drawn grass, so outline the outline in use
+    if (drawSg) {
+      ctx.strokeStyle = '#00ff9c'; ctx.lineWidth = 2.5 / s;
+      drawSg.forEach(function (pg) { ctx.beginPath(); pg.forEach(function (p, k) { if (k) ctx.lineTo(p.x * DPM, p.y * DPM); else ctx.moveTo(p.x * DPM, p.y * DPM); }); ctx.closePath(); ctx.stroke(); });
+    }
+    // the walkway, faint
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 3 / s; ctx.setLineDash([6 / s, 5 / s]); ctx.beginPath();
+    WALK.forEach(function (p, k) { if (k) ctx.lineTo(p.x * DPM, p.y * DPM); else ctx.moveTo(p.x * DPM, p.y * DPM); }); ctx.stroke(); ctx.setLineDash([]);
+    if (result && result.suggest) {
+      var sg = result.suggest, a = Math.min(sg.fromS, sg.s), b = Math.max(sg.fromS, sg.s);
+      ctx.strokeStyle = '#27e07a'; ctx.lineWidth = 5 / s; ctx.beginPath();
+      for (var t = a; t <= b + 0.1; t += 2) { var p = walkAt(Math.min(t, b)); if (t === a) ctx.moveTo(p.x * DPM, p.y * DPM); else ctx.lineTo(p.x * DPM, p.y * DPM); }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(39,224,122,.8)'; ctx.lineWidth = 1.5 / s; ctx.setLineDash([5 / s, 4 / s]);
+      [sg.cand[0], sg.cand[sg.cand.length - 1]].forEach(function (c) { ctx.beginPath(); ctx.moveTo(sg.x * DPM, sg.y * DPM); ctx.lineTo(c.x * DPM, c.y * DPM); ctx.stroke(); });
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#27e07a'; ctx.beginPath(); ctx.arc(sg.x * DPM, sg.y * DPM, 9 / s, 0, 7); ctx.fill();
+      ctx.fillStyle = '#04210f'; ctx.font = 'bold ' + (12 / s) + 'px system-ui'; ctx.fillText('B', sg.x * DPM - 4 / s, sg.y * DPM + 4 / s);
+      ctx.font = (12 / s) + 'px system-ui';
+    }
+    LANDMARKS.forEach(function (l) {
+      ctx.fillStyle = '#ff9d00'; ctx.beginPath(); ctx.arc(l.X * DPM, l.Y * DPM, 4 / s, 0, 7); ctx.fill();
+      if (s > 0.9) { ctx.fillStyle = '#111'; ctx.fillText(l.name.split(':')[0], l.X * DPM + 6 / s, l.Y * DPM - 5 / s); }
+    });
+    photos.forEach(function (ph) {
+      if (ph.img && ph.pos) {
+        ctx.strokeStyle = '#7fd6ff'; ctx.fillStyle = 'rgba(127,214,255,.18)'; ctx.lineWidth = 1.5 / s;
+        ctx.beginPath(); ctx.arc(ph.pos.x * DPM, ph.pos.y * DPM, ph.pos.sigma * DPM, 0, 7); ctx.fill(); ctx.stroke();
+      }
+      ph.pairs.forEach(function (p) {
+        if (p.lmId) return;
+        ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(p.X * DPM, p.Y * DPM, 4 / s, 0, 7); ctx.fill();
+      });
+      if (!ph.sol) return;
+      var cx = ph.sol.x * DPM, cy = ph.sol.y * DPM;
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = lw;
+      ph.pairs.forEach(function (p) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p.X * DPM, p.Y * DPM); ctx.stroke(); });
+      if (ph.rays) {
+        ctx.strokeStyle = 'rgba(255,40,200,.06)'; ctx.lineWidth = 2 / s;
+        ph.rays.forEach(function (r) {
+          ctx.beginPath(); ctx.moveTo(r.x * DPM, r.y * DPM);
+          ctx.lineTo((r.x + 450 * Math.sin(r.b)) * DPM, (r.y - 450 * Math.cos(r.b)) * DPM); ctx.stroke();
+        });
+      }
+      ctx.fillStyle = '#e8232f'; ctx.beginPath(); ctx.arc(cx, cy, 6 / s, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold ' + (12 / s) + 'px system-ui'; ctx.fillText(ph.name, cx - 4 / s, cy + 4 / s);
+      ctx.font = (12 / s) + 'px system-ui';
+    });
+    if (result && result.pts) {
+      ctx.fillStyle = 'rgba(255,0,190,.55)';
+      result.pts.forEach(function (p) { ctx.beginPath(); ctx.arc(p.x * DPM, p.y * DPM, 1.6 / s + 0.6, 0, 7); ctx.fill(); });
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5 / s;
+      ctx.beginPath(); ctx.arc(result.mx * DPM, result.my * DPM, 7 / s, 0, 7); ctx.stroke();
+    }
+    if (result && result.anchor) {
+      var an = result.anchor;
+      if (an.ok) {
+        ctx.fillStyle = 'rgba(255,150,30,.30)'; ctx.strokeStyle = '#ff9a1e'; ctx.lineWidth = 1.5 / s;
+        ctx.beginPath();
+        for (var t = -an.half; t <= an.half + 1e-6; t += an.half / 12) ctx.lineTo((an.bow.x + an.rMax * Math.sin(an.h + t)) * DPM, (an.bow.y - an.rMax * Math.cos(an.h + t)) * DPM);
+        for (var t2 = an.half; t2 >= -an.half - 1e-6; t2 -= an.half / 12) ctx.lineTo((an.bow.x + an.rMin * Math.sin(an.h + t2)) * DPM, (an.bow.y - an.rMin * Math.cos(an.h + t2)) * DPM);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.setLineDash([6 / s, 5 / s]); ctx.beginPath(); ctx.arc(an.AX * DPM, an.AY * DPM, an.rMid * DPM, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+        // chain, bow to the middle of the wedge
+        ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 2 / s; ctx.beginPath(); ctx.moveTo(an.bow.x * DPM, an.bow.y * DPM); ctx.lineTo(an.AX * DPM, an.AY * DPM); ctx.stroke();
+        ctx.fillStyle = '#ffd27a'; ctx.font = 'bold ' + (13 / s) + 'px system-ui'; ctx.fillText('\u2693', an.AX * DPM - 6 / s, an.AY * DPM + 5 / s); ctx.font = (12 / s) + 'px system-ui';
+      }
+      // the hull, stern to bow
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 5 / s; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(an.stern.x * DPM, an.stern.y * DPM); ctx.lineTo(an.bow.x * DPM, an.bow.y * DPM); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(an.bow.x * DPM, an.bow.y * DPM, 3.5 / s, 0, 7); ctx.fill(); ctx.lineCap = 'butt';
+    }
+  }
+
+  // ---------- where to take photo B ----------
+  // The walkway from the Bower end of Marine Parade (toward South Steyne, which is off this map)
+  // to Shelly Beach, traced from the map's photo layer, in display px of ctb-map.jpg (half size).
+  // Then down the Shelly waterline. Rough to ~5 m: good enough to say where to stand.
+  // The walkway: OpenStreetMap's Marine Parade footway (enters the map's west edge from South
+  // Steyne), then the Shelly Beach waterline from OSM's beach outline. Map metres.
+  var WALK = [[7.4,442.4],[13.8,442.2],[24,439.1],[33.5,434.7],[46.2,428.4],[51.1,425.5],[57.1,422.5],[64.1,419.9],[69.4,419],[73.7,419.2],[78.7,420.8],[84.6,427.4],[93.4,443.4],[120.2,481],[131.4,495.4],[155.3,522.6],[158.8,530.3],[166.9,547.6],[170.6,553],[174.1,557.8],[204.8,588.8],[227.7,602.6],[234,606],[257.2,617.8],[264.1,618.4],[274.4,615.9],[326.3,604.1],[346.1,599.6],[382,592.5],[395.6,590.6],[410,590.7],[426,591],[445.2,591.8],[470.4,592.6],[484.9,592.8],[494.1,593.8],[504.6,596.3],[514.2,599.9],[519.9,602],[530,605.5],[537.2,607.4],[549.3,609.3],[562,610.1],[582,611.5],[584,590],[594,576],[601,561],[604,543],[600,526]].map(function (p) { return { x: p[0], y: p[1] }; });
+  // Shelly headland, coarse: sightlines through it are blocked.
+  var LAND = [[[1502, 1192], [1600, 1160], [1750, 1150], [1900, 1180], [2050, 1260], [2200, 1380], [2350, 1520], [2500, 1660],
+    [2528, 1744], [1960, 1744], [1950, 1500], [1750, 1480], [1600, 1420], [1470, 1300]].map(function (p) { return { x: p[0] / DPM, y: p[1] / DPM }; })];
+  var WALK_S = [0];
+  for (var wi = 1; wi < WALK.length; wi++) WALK_S.push(WALK_S[wi - 1] + Math.hypot(WALK[wi].x - WALK[wi - 1].x, WALK[wi].y - WALK[wi - 1].y));
+  function walkAt(s) {
+    for (var k = 1; k < WALK.length; k++) if (s <= WALK_S[k] || k === WALK.length - 1) {
+      var t = Math.min(1, Math.max(0, (s - WALK_S[k - 1]) / (WALK_S[k] - WALK_S[k - 1])));
+      return { x: WALK[k - 1].x + t * (WALK[k].x - WALK[k - 1].x), y: WALK[k - 1].y + t * (WALK[k].y - WALK[k - 1].y) };
+    }
+  }
+  function snapToWalk(x, y) {
+    var best = { d: Infinity, s: 0 };
+    for (var k = 1; k < WALK.length; k++) {
+      var a = WALK[k - 1], b = WALK[k], dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+      var t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / L2));
+      var d = Math.hypot(a.x + t * dx - x, a.y + t * dy - y);
+      if (d < best.d) best = { d: d, s: WALK_S[k - 1] + t * Math.sqrt(L2) };
+    }
+    return best;
+  }
+  var PLACES = [{ s: 0, name: 'the Bower end of Marine Parade' }].concat(['kiosk', 'shoreTurn', 'poolNW', 'shellyS', 'shellyN'].map(function (id) {
+    var l = LANDMARKS.filter(function (x) { return x.id === id; })[0];
+    return { s: snapToWalk(l.X, l.Y).s, name: { kiosk: 'the kiosk on Marine Parade', shoreTurn: 'where the shore turns east', poolNW: 'the Fairy Bower pool', shellyS: 'the south end of Shelly Beach', shellyN: 'the north end of Shelly Beach' }[id] };
+  }));
+  function placeName(s) {
+    var near = PLACES.reduce(function (a, p) { return Math.abs(p.s - s) < Math.abs(a.s - s) ? p : a; });
+    var d = Math.round(s - near.s);
+    if (Math.abs(d) <= 25) return near.name;
+    return 'a spot about ' + Math.abs(Math.round(d / 10) * 10) + ' m ' + (d > 0 ? 'on from ' + near.name + ', toward Shelly Beach' : 'short of ' + near.name);
+  }
+  function segHits(p, q, poly) {
+    function cross(a, b, c, d) {
+      function o(p1, p2, p3) { return (p2.x - p1.x) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.x - p1.x); }
+      return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
+    }
+    for (var k = 0; k < poly.length; k++) if (cross(p, q, poly[k], poly[(k + 1) % poly.length])) return true;
+    return false;
+  }
+  // 95% radius of a fix at C from two lines, given each line's sideways error (1 sd, metres) at C.
+  function fix95(A, C, P, eA, eP) {
+    var bA = Math.atan2(C.x - A.x, -(C.y - A.y)), bP = Math.atan2(C.x - P.x, -(C.y - P.y));
+    var nA = [Math.cos(bA), Math.sin(bA)], nP = [Math.cos(bP), Math.sin(bP)];   // normals to each line
+    var det = nA[0] * nP[1] - nA[1] * nP[0];
+    if (Math.abs(det) < 0.17) return Infinity;                                   // lines within ~10 deg
+    var inv = [[nP[1] / det, -nA[1] / det], [-nP[0] / det, nA[0] / det]];
+    var cxx = inv[0][0] * inv[0][0] * eA * eA + inv[0][1] * inv[0][1] * eP * eP;
+    var cyy = inv[1][0] * inv[1][0] * eA * eA + inv[1][1] * inv[1][1] * eP * eP;
+    var cxy = inv[0][0] * inv[1][0] * eA * eA + inv[0][1] * inv[1][1] * eP * eP;
+    var lmax = (cxx + cyy) / 2 + Math.sqrt(Math.pow((cxx - cyy) / 2, 2) + cxy * cxy);
+    return 2.45 * Math.sqrt(lmax);
+  }
+  // Photo A: sideways spread of its sampled lines at a point (1 sd, metres).
+  function sideErr(rays, C) {
+    var v = rays.map(function (r) { return (C.x - r.x) * Math.cos(r.b) + (C.y - r.y) * Math.sin(r.b); });
+    var m = v.reduce(function (a, b) { return a + b; }, 0) / v.length;
+    return Math.sqrt(v.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / v.length);
+  }
+  // Photo B, not taken yet: how well would a 1x photo from P (aimed at 'aim') find itself from the
+  // landmarks in frame, and so how far sideways its boat line could be at each point C?
+  // Linearised least squares over (x, y, heading, f): same error model as the Monte Carlo
+  // (2.5 px taps on a 1600 px photo, landmarks +-1.5 m on the map).
+  function photoBErr(P, aim, lms, Cs, gpsSigma) {
+    var W = 1600, f = 26 / 43.27 * 2000, p0 = [P.x, P.y, aim, f];
+    function uOf(p, X, Y) { return W / 2 + p[3] * Math.tan(BF.wrap(Math.atan2(X - p[0], -(Y - p[1])) - p[2])); }
+    var JtJ = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], hs = [0.5, 0.5, 0.001, 2];
+    lms.forEach(function (l) {
+      var d = Math.hypot(l.X - P.x, l.Y - P.y), sig = Math.sqrt(2.5 * 2.5 + Math.pow(f * 1.5 / d, 2)), g = [];
+      for (var k = 0; k < 4; k++) { var q = p0.slice(); q[k] += hs[k]; g.push((uOf(q, l.X, l.Y) - uOf(p0, l.X, l.Y)) / hs[k] / sig); }
+      for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) JtJ[r][c] += g[r] * g[c];
+    });
+    if (gpsSigma) { JtJ[0][0] += 1 / (gpsSigma * gpsSigma); JtJ[1][1] += 1 / (gpsSigma * gpsSigma); }
+    var cov = inv4(JtJ); if (!cov) return null;
+    return Cs.map(function (C) {
+      var uC = uOf(p0, C.x, C.y);
+      function side(p) { var b = p[2] + Math.atan((uC - W / 2) / p[3]); return (C.x - p[0]) * Math.cos(b) + (C.y - p[1]) * Math.sin(b); }
+      var g = [];
+      for (var k = 0; k < 4; k++) { var q = p0.slice(); q[k] += hs[k]; g.push((side(q) - side(p0)) / hs[k]); }
+      var v = 0; for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) v += g[r] * cov[r][c] * g[c];
+      var dC = Math.hypot(C.x - P.x, C.y - P.y), tap = dC * 2.5 / f;   // the boat tap itself
+      return Math.sqrt(Math.max(0, v) + tap * tap);
+    });
+  }
+  function inv4(m) {
+    var n = 4, a = m.map(function (r, i) { return r.concat([0, 0, 0, 0].map(function (_, j) { return i === j ? 1 : 0; })); });
+    for (var c = 0; c < n; c++) {
+      var piv = c; for (var r = c + 1; r < n; r++) if (Math.abs(a[r][c]) > Math.abs(a[piv][c])) piv = r;
+      if (Math.abs(a[piv][c]) < 1e-12) return null;
+      var t = a[c]; a[c] = a[piv]; a[piv] = t;
+      var d = a[c][c]; for (var k = 0; k < 2 * n; k++) a[c][k] /= d;
+      for (var r = 0; r < n; r++) if (r !== c) { var fct = a[r][c]; for (var k = 0; k < 2 * n; k++) a[r][k] -= fct * a[c][k]; }
+    }
+    return a.map(function (r) { return r.slice(n); });
+  }
+  function suggestSecond(ph, lo, hi) {
+    var bs = ph.rays.map(function (r) { return r.b; }), mb = Math.atan2(bs.reduce(function (a, b) { return a + Math.sin(b); }, 0), bs.reduce(function (a, b) { return a + Math.cos(b); }, 0));
+    var sd = Math.sqrt(bs.reduce(function (a, b) { return a + Math.pow(BF.wrap(b - mb), 2); }, 0) / bs.length);
+    var sig = Math.max(sd, 0.15 * Math.PI / 180);
+    var A = { x: ph.sol.x, y: ph.sol.y }, cand = [];
+    // Along line A, 1 m steps: on/off seagrass. A possible boat spot only needs to be fixed to
+    // within its distance from the nearest edge along the line (min 5 m): that is what decides
+    // on or off. Spots deep inside a patch or far from one need little precision.
+    var R0 = Math.max(10, lo - 30), R1 = hi + 30, st = [];
+    for (var R = R0; R <= R1; R++) st.push(onSeagrass(A.x + R * Math.sin(mb), A.y - R * Math.cos(mb)));
+    var edges = [];
+    for (var k = 1; k < st.length; k++) if (st[k] !== st[k - 1]) edges.push(R0 + k);
+    for (var R = R0; R <= R1; R += 3) {
+      var dE = edges.reduce(function (m, e) { return Math.min(m, Math.abs(e - R)); }, Infinity);
+      var C = { x: A.x + R * Math.sin(mb), y: A.y - R * Math.cos(mb), need: Math.max(5, Math.min(dE, 40)), R: R };
+      C.eA = sideErr(ph.rays, C); cand.push(C);
+    }
+    var here = snapToWalk(A.x, A.y), best = null, bestAny = null;
+    var withGps = !!(ph.pos && ph.pos.src === 'phone location');   // photo B will be taken in the page too
+    for (var s = 0; s <= WALK_S[WALK_S.length - 1]; s += 5) {
+      var P = walkAt(s), fails = 0, counted = 0, errs = [], blocked = false;
+      // photo B must also find itself: at least 4 named landmarks inside a 1x frame (about
+      // +-34 deg) pointed at the middle of the crossing, not hidden by the headland
+      var mid = cand[Math.floor(cand.length / 2)], aim = Math.atan2(mid.x - P.x, -(mid.y - P.y));
+      var seenL = LANDMARKS.filter(function (l) {
+        var d = Math.hypot(l.X - P.x, l.Y - P.y);
+        return d > 25 && Math.abs(BF.wrap(Math.atan2(l.X - P.x, -(l.Y - P.y)) - aim)) < 0.59 && !segHits(P, { x: l.X, y: l.Y }, LAND[0]);
+      }), seen = seenL.length;
+      if (seen < (withGps ? 2 : 4)) continue;
+      var eB = photoBErr(P, aim, seenL, cand, withGps ? 8 : 0); if (!eB) continue;
+      for (var k = 0; k < cand.length; k++) {
+        if (segHits(P, cand[k], LAND[0])) { blocked = true; break; }
+        var e = fix95(A, cand[k], P, cand[k].eA, eB[k]); errs.push(e);
+        if (cand[k].need > 5) { counted++; if (e > cand[k].need) fails++; }   // within 5 m of an edge: no photo settles it
+      }
+      if (blocked) continue;
+      errs.sort(function (p, q) { return p - q; });
+      var walk = Math.abs(s - here.s) + here.d, frac = counted ? fails / counted : 0;
+      var c = { s: s, x: P.x, y: P.y, r95: errs[Math.floor(errs.length / 2)], walk: walk, frac: frac, seen: seen };
+      if (frac <= 0.1 && (!best || walk < best.walk)) best = c;
+      if (!bestAny || frac < bestAny.frac - 1e-9 || (Math.abs(frac - bestAny.frac) < 1e-9 && walk < bestAny.walk)) bestAny = c;
+    }
+    var pick = best || bestAny;
+    if (!pick) return null;
+    var angle = Math.abs(BF.wrap(Math.atan2(cand[Math.floor(cand.length / 2)].x - pick.x, -(cand[Math.floor(cand.length / 2)].y - pick.y)) - mb)) * 180 / Math.PI;
+    if (angle > 90) angle = 180 - angle;
+    return { x: pick.x, y: pick.y, s: pick.s, fromS: here.s, offPath: here.d, walk: pick.walk, r95: pick.r95, frac: pick.frac, enough: !!best,
+      angle: angle, toShelly: pick.s > here.s, place: placeName(pick.s), cand: cand };
+  }
+
+  // ---------- heading and anchor ----------
+  // Bow and stern are each fixed by crossing their own lines from the two photos. Errors in where
+  // each camera stood move both ends together, so the heading is far better than either position.
+  function compass(rad) {
+    var d = (rad * 180 / Math.PI + 360) % 360, n = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+    return Math.round(d) + '\u00b0 (' + n[Math.round(d / 22.5) % 16] + ')';
+  }
+  function gauss() { var u = 1 - Math.random(), v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  function endsFix(a, b, du) {
+    function ray(ph, u) { return { x: ph.sol.x, y: ph.sol.y, b: BF.rayBearing(ph.sol, u) }; }
+    var bow = BF.intersect(ray(a, a.boat.bowU + du[0]), ray(b, b.boat.bowU + du[1]));
+    var st = BF.intersect(ray(a, a.boat.sternU + du[2]), ray(b, b.boat.sternU + du[3]));
+    if (!bow || !st) return null;
+    return { bow: bow, stern: st, h: Math.atan2(bow.x - st.x, -(bow.y - st.y)), L: Math.hypot(bow.x - st.x, bow.y - st.y) };
+  }
+  function anchorZone(a, b) {
+    if (a.boat.bowU == null || b.boat.bowU == null) return null;
+    var main = endsFix(a, b, [0, 0, 0, 0]);
+    if (!main) return null;
+    var sa = 3 * a.W / 1600, sb = 3 * b.W / 1600, hs = [], Ls = [];
+    for (var k = 0; k < 300; k++) {
+      var e = endsFix(a, b, [gauss() * sa, gauss() * sb, gauss() * sa, gauss() * sb]);
+      if (e) { hs.push(BF.wrap(e.h - main.h)); Ls.push(e.L); }
+    }
+    if (hs.length < 100) return null;
+    hs.sort(function (p, q) { return Math.abs(p) - Math.abs(q); });
+    var h90 = Math.abs(hs[Math.floor(hs.length * 0.9) - 1]) * 180 / Math.PI;     // 90% of headings within this
+    Ls.sort(function (p, q) { return p - q; });
+    var Llo = Ls[Math.floor(Ls.length * 0.1)], Lhi = Ls[Math.floor(Ls.length * 0.9)];
+    var rows = [];
+    if (main.L < 2.5 || main.L > 35 || h90 > 60) {
+      rows.push(['Heading', 'Can\u2019t tell: the boat is nearly end-on to one camera, or its ends were misread (length came out ' + Math.round(main.L) + ' m)']);
+      return { rows: rows, ok: false, bow: main.bow, stern: main.stern };
+    }
+    var dMin = +document.getElementById('dMin').value || 6, dMax = +document.getElementById('dMax').value || 8;
+    var kMin = +document.getElementById('kMin').value || 3, kMax = +document.getElementById('kMax').value || 5;
+    if (dMax < dMin) { var t = dMax; dMax = dMin; dMin = t; } if (kMax < kMin) { var t2 = kMax; kMax = kMin; kMin = t2; }
+    // anchor this far ahead of the bow: the rode is k x depth; laid straight it reaches sqrt((kD)^2 - D^2)
+    var rMin = Math.sqrt(Math.max(0, (kMin * dMin) * (kMin * dMin) - dMin * dMin)), rMax = Math.sqrt(Math.max(0, (kMax * dMax) * (kMax * dMax) - dMax * dMax));
+    rMin = Math.max(2, rMin * 0.85);   // a slack chain lies in a curve: the anchor can sit a little closer
+    var half = Math.min(60, 15 + h90) * Math.PI / 180;   // heading doubt plus the boat yawing at anchor
+    var B = main.bow, h = main.h, wedge = [], onW = 0, nW = 0;
+    for (var r = rMin; r <= rMax; r += 1) for (var t3 = -half; t3 <= half; t3 += 1 / Math.max(r, 1)) {
+      var X = B.x + r * Math.sin(h + t3), Y = B.y - r * Math.cos(h + t3); nW++; if (onSeagrass(X, Y)) onW++;
+    }
+    // swinging: as wind and tide turn, the boat circles the anchor and the chain sweeps the bottom
+    // around it. Anchor at the middle reach; the chain on the bottom stays inside rMid.
+    var rMid = (rMin + rMax) / 2, AX = B.x + rMid * Math.sin(h), AY = B.y - rMid * Math.cos(h), onS = 0, nS = 0;
+    for (var yy = -rMid; yy <= rMid; yy += 1.5) for (var xx = -rMid; xx <= rMid; xx += 1.5) {
+      if (xx * xx + yy * yy > rMid * rMid) continue; nS++; if (onSeagrass(AX + xx, AY + yy)) onS++;
+    }
+    var fW = nW ? onW / nW : 0, fS = nS ? onS / nS : 0;
+    rows.push(['Heading', 'bow toward ' + compass(h) + ', within \u00b1' + Math.max(2, Math.round(h90)) + '\u00b0; hull about ' + Math.round(Llo) + '\u2013' + Math.round(Lhi) + ' m']);
+    rows.push(['Anchor and chain, likely', Math.round(rMin) + '\u2013' + Math.round(rMax) + ' m ahead of the bow (orange wedge): ' + Math.round(fW * 100) + '% of it on ' + (surveyPolys ? 'surveyed' : 'mapped') + ' seagrass']);
+    rows.push(['If it swings', 'the chain sweeps about ' + Math.round(Math.PI * rMid * rMid / 100) * 100 + ' m\u00b2 around the anchor (dashed circle): ' + Math.round(fS * 100) + '% seagrass']);
+    rows.push(['Assumes', 'anchored from the bow, ' + dMin + '\u2013' + dMax + ' m deep, ' + kMin + '\u2013' + kMax + '\u00d7 depth of chain or rope out. A moored or drifting boat has no anchor down.']);
+    return { rows: rows, ok: true, bow: B, stern: main.stern, h: h, half: half, rMin: rMin, rMax: rMax, AX: AX, AY: AY, rMid: rMid, fW: fW, fS: fS };
+  }
+  ['dMin', 'dMax', 'kMin', 'kMax'].forEach(function (id) { document.getElementById(id).addEventListener('change', function () { computeResult(); }); });
+
+  // ---------- result ----------
+  function computeResult() {
+    var v = document.getElementById('verdict'), kv = document.getElementById('resultKv');
+    result = null; kv.innerHTML = ''; v.className = '';
+    var a = photos[0], b = photos[1];
+    var ready = photos.filter(function (p) { return p.rays; });
+    if (ready.length === 1) {
+      // One photo: the boat is somewhere on its line. If no line in the cloud crosses mapped
+      // seagrass, one photo settles it; otherwise say where the line crosses and ask for a second.
+      var ph1 = ready[0], hits = 0, ranges = [];
+      if (!seagrass) { v.textContent = 'Loading the seagrass map...'; mapView.render(); return; }
+      ph1.rays.forEach(function (r) {
+        var hit = false;
+        for (var R = 10; R <= 600; R += 2) {
+          if (onSeagrass(r.x + R * Math.sin(r.b), r.y - R * Math.cos(r.b))) { hit = true; ranges.push(R); }
+        }
+        if (hit) hits++;
+      });
+      if (hits === 0) {
+        v.textContent = 'Not on mapped seagrass'; v.className = 'off';
+        kv.innerHTML = '<div>Why one photo is enough</div><div>The line from photo ' + ph1.name + ' through the boat misses every mapped seagrass patch, wherever along it the boat is.</div>' +
+          '<div>Map</div><div>' + sgLabel() + '</div>';
+      } else {
+        ranges.sort(function (p, q) { return p - q; });
+        var lo = ranges[0], hi = ranges[ranges.length - 1];
+        v.textContent = 'The line crosses seagrass: a second photo is needed'; v.className = 'edge';
+        var sg = suggestSecond(ph1, lo, hi), next;
+        if (!sg) next = 'Take a second photo of the same boat from a spot well to one side.';
+        else {
+          var w = Math.round(sg.walk / 10) * 10;
+          next = (w < 15 ? 'Stay about where you are, at ' + sg.place : 'Walk about ' + w + ' m ' + (sg.toShelly ? 'toward Shelly Beach' : 'back toward South Steyne') +
+            ' to ' + sg.place) + ' (green marker). Photograph the same boat again from there at 1x, soon, before it moves.' +
+            (sg.enough ? ' From there the two lines cross at about ' + Math.round(sg.angle) + '°, enough to tell on or off seagrass (typically ±' + Math.max(3, Math.round(sg.r95)) + ' m).'
+                       : ' That is the best spot on the walk, but it only settles it for about ' + Math.round((1 - sg.frac) * 100) + '% of the places the boat could be.');
+          if (sg.offPath > 40) next = 'Photo ' + ph1.name + ' seems to be from off the walkway. ' + next;
+          result = { suggest: sg };
+        }
+        kv.innerHTML = '<div>Where it crosses</div><div>between about ' + lo + ' and ' + hi + ' m from photo ' + ph1.name + '</div>' +
+          '<div>Photo B from</div><div>' + next + '</div>';
+      }
+      mapView.render(); return;
+    }
+    if (ready.length < 2) {
+      v.textContent = 'Waiting for a photo'; mapView.render(); return;
+    }
+    var pts = [];
+    for (var k = 0; k < Math.min(a.rays.length, b.rays.length); k++) {
+      var X = BF.intersect(a.rays[k], b.rays[k]); if (X) pts.push(X);
+    }
+    var mainX = BF.intersect({ x: a.sol.x, y: a.sol.y, b: BF.rayBearing(a.sol, a.boat.u) }, { x: b.sol.x, y: b.sol.y, b: BF.rayBearing(b.sol, b.boat.u) });
+    if (!mainX || pts.length < 20) {
+      v.textContent = 'The two lines do not cross in front of both cameras'; v.className = 'edge';
+      kv.innerHTML = '<div>Check</div><div>Same boat in both photos? Boat tapped correctly? The pink lines on the map should meet over the water.</div>';
+      mapView.render(); return;
+    }
+    pts.sort(function (p, q) { return Math.hypot(p.x - mainX.x, p.y - mainX.y) - Math.hypot(q.x - mainX.x, q.y - mainX.y); });
+    var core = pts.slice(0, Math.floor(pts.length * 0.95));
+    var r95 = Math.hypot(core[core.length - 1].x - mainX.x, core[core.length - 1].y - mainX.y);
+    var r50 = Math.hypot(pts[Math.floor(pts.length / 2)].x - mainX.x, pts[Math.floor(pts.length / 2)].y - mainX.y);
+    var onCount = core.filter(function (p) { return onSeagrass(p.x, p.y); }).length, frac = onCount / core.length;
+    var near = nearestSeagrass(mainX.x, mainX.y);
+    var angle = Math.abs(BF.wrap(BF.rayBearing(a.sol, a.boat.u) - BF.rayBearing(b.sol, b.boat.u))) * 180 / Math.PI;
+    if (angle > 90) angle = 180 - angle;
+    result = { pts: core, mx: mainX.x, my: mainX.y };
+    if (frac >= 0.8) { v.textContent = 'On mapped seagrass'; v.className = 'on'; }
+    else if (frac <= 0.05 && (near === null || near > r95)) { v.textContent = 'Not on mapped seagrass'; v.className = 'off'; }
+    else { v.textContent = 'At the edge of a seagrass patch: can’t tell'; v.className = 'edge'; }
+    var rows = [
+      ['Likely spots on seagrass', Math.round(frac * 100) + '%'],
+      ['Nearest mapped seagrass', near === null ? 'more than 150 m' : (near < 1 ? 'under it' : Math.round(near) + ' m from the best fix')],
+      ['Fix accuracy', 'typically ±' + Math.max(1, Math.round(r50)) + ' m; 95% within ±' + Math.max(1, Math.round(r95)) + ' m'],
+      ['Distance from photo A / B', Math.round(mainX.t1) + ' m / ' + Math.round(mainX.t2) + ' m'],
+      ['Angle between the two lines', Math.round(angle) + '°' + (angle < 25 ? ' (narrow: take the photos further apart)' : '')],
+      ['Map', sgLabel()]
+    ];
+    var anc = anchorZone(a, b);
+    if (anc) {
+      result.anchor = anc; rows = rows.slice(0, -1).concat(anc.rows, [rows[rows.length - 1]]);
+      // the anchor and chain are what touch the bottom: say so in the headline when they are the issue
+      if (anc.ok && v.className !== 'on') {
+        if (anc.fW >= 0.5) { v.textContent = 'Hull clear of seagrass, but its anchor and chain are likely on it'; v.className = 'on'; }
+        else if (anc.fW >= 0.1) { v.textContent += '. Its anchor zone is partly on seagrass'; v.className = 'edge'; }
+      }
+    }
+    else if (a.boat.bowU == null || b.boat.bowU == null) rows.splice(rows.length - 1, 0, ['Heading and anchor', 'Needs the bow and stern found in both photos']);
+    kv.innerHTML = rows.map(function (r) { return '<div>' + r[0] + '</div><div>' + r[1] + '</div>'; }).join('');
+    mapView.render();
+  }
+
+  // test hook (local stub only)
+  window.__bf = { loadKml: loadKml, mapToLl: mapToLl, llToMap: llToMap, photos: photos, loadPhoto: loadPhoto, solvePhoto: solvePhoto, LANDMARKS: LANDMARKS, result: function () { return result; },
+    addPairDirect: function (i, u, v, lmId) { var l = LANDMARKS.filter(function (x) { return x.id === lmId; })[0]; photos[i].pairs.push({ u: u, v: v, X: l.X, Y: l.Y, lmId: l.id, label: l.name }); },
+    mapView: mapView, viewers: viewers };
+})();
+</script>
+</body>
+</html>
