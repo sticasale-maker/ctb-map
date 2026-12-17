@@ -14,6 +14,8 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
 .panel h2{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#577;margin:10px 0 4px}
 .panel label{display:flex;align-items:center;gap:7px;padding:2px 0;cursor:pointer}
 .sw{width:14px;height:14px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.25)}
+.boatlink.rulestop{color:#b0006a;margin-top:-2px}
+.infoi.rz{background:#c2008f}
 .boatlink{display:block;margin:2px 0 6px;font-weight:600;color:#0b6e3a;text-decoration:none}
 .coord{background:rgba(255,255,255,.92);padding:4px 8px;border-radius:6px;font:600 13px/1.2 ui-monospace,Consolas,monospace;color:#0d2b3a;box-shadow:0 1px 5px rgba(0,0,0,.3)}
 .coord small{font:11px system-ui,sans-serif;color:#557;display:block}
@@ -67,6 +69,7 @@ body.slate #slate{display:block;width:281mm;font:11px/1.3 system-ui,sans-serif;c
 <div class="panel">
  <h1>Cabbage Tree Bay</h1><div class="by">Underwater map by Marco Bordieri</div>
  <a class="boatlink" href="boat.html">On a boat? Check the seagrass &rarr;</a>
+ <a class="boatlink rulestop" href="#">Reserve rules: what you can and can't do &rarr;</a>
  <h2>Background</h2>
  <label><input type="radio" name="bg" value="illus" checked> Illustrated</label>
  <label><input type="radio" name="bg" value="aerial"> NSW aerial photo</label>
@@ -343,7 +346,13 @@ const RULES = `<div class="rules"><b>Cabbage Tree Bay Aquatic Reserve</b><br>A n
  <li>Boats: anchor only in water deeper than 8 m, to protect the seagrass (the "8 m line" layer).</li>
  <li>No dogs on the beaches or in the reserve.</li></ul>
  <a href="https://www.dpi.nsw.gov.au/fishing/marine-protected-areas/aquatic-reserves/cabbage-tree-bay-aquatic-reserve" target="_blank" rel="noopener">The rules from NSW DPIRD &rarr;</a></div>`;
-document.getElementById('rulesLink').onclick = e => { e.preventDefault(); L.popup({ maxWidth: 280 }).setLatLng(map.getCenter()).setContent(RULES).openOn(map); };
+const openRules = (ll) => L.popup({ maxWidth: 280 }).setLatLng(ll || map.getCenter()).setContent(RULES).openOn(map);
+document.getElementById('rulesLink').onclick = e => { e.preventDefault(); openRules(); };
+// owner 18 Dec 2026: the rules were hard to find (link low in the panel, boundary off by default): a link at the top of the
+// panel and a pink (i) by the reserve's name on the map, always shown
+document.querySelector('.rulestop').onclick = e => { e.preventDefault(); if (innerWidth < 700) document.querySelector('.panel').classList.remove('open'); openRules(); };
+const RZ = [-33.7982668, 151.2939234];   // the reserve's name label; the (i) sits just under its centre
+L.marker(RZ, { zIndexOffset: 500, icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, -10], html: '<div class="infoi rz">i</div>' }) }).on('click', () => openRules(RZ)).addTo(map);
 
 // ---- Printable dive slate: what is on screen, with the layers that are switched on, on one A4 landscape page
 document.getElementById('slateBtn').onclick = () => {
