@@ -131,7 +131,9 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   add('lines','Depths from earlier surveys',old,'#5a2a6a',false);
   add('lines','Aquatic reserve boundary',L.geoJSON(zf('reserve'),{style:{color:'#ee008c',weight:3,dashArray:'8 8'}}),'#ee008c',false);
   add('lines','8 m line, low and high tide (earlier)',L.geoJSON(zf('line8'),{style:{color:'#2e3191',weight:2,dashArray:'5 6'}}),'#2e3191',false);
-  add('lines','Goggles Graveyard',L.geoJSON(zf('goggles'),{style:{color:'#ed1c24',weight:2,fill:false}}),'#ed1c24');
+  // owner 18 Dec 2026: Goggles Graveyard as a yellow X like the other objects, at the centre of the old circle
+  {const c=zf('goggles').features[0].geometry.coordinates,n=c.length,cy=c.reduce((s,q)=>s+q[1],0)/n,cx=c.reduce((s,q)=>s+q[0],0)/n;
+   add('lines','Goggles Graveyard',L.marker([cy,cx],{icon:ico('#ffd400',16,'x')}).bindTooltip('Goggles Graveyard',{direction:'right',offset:[8,0],className:'lbl'}),'#ffd400');}
   const pin=f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:ico('#f6a',10)}).bindTooltip(f.properties.name);
   const PDS={slab:{color:'#232022',weight:1,fillColor:'#ffffff',fillOpacity:.85},rock:{color:'#232022',weight:1,fillColor:'#959698',fillOpacity:.95},
     rock_light:{color:'#232022',weight:1,fillColor:'#bcbcbf',fillOpacity:.95},kelp:{stroke:false,fillColor:'#9e8730',fillOpacity:.95},
