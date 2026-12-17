@@ -41,6 +41,26 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
 .hleg{margin:2px 0 6px 22px;font-size:12px;line-height:1.5}.hleg span{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-2px;border:1px solid rgba(0,0,0,.25)}
 .lbl.hab{font-style:italic;font-weight:600;font-size:11px;opacity:.95}
 .mini img{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px rgba(255,255,255,.85)) drop-shadow(0 2px 4px rgba(0,0,0,.5))}   /* owner 18 Dec 2026: stronger white halo so the pictures stand off the background */
+/* additions 18 Dec 2026 */
+#curtain{display:none;position:absolute;top:0;bottom:0;z-index:700;width:0;touch-action:none}
+#curtain .bar{position:absolute;top:0;bottom:0;left:-1.5px;width:3px;background:#fff;box-shadow:0 0 4px rgba(0,0,0,.7);cursor:ew-resize}
+#curtain .knob{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);display:flex;gap:6px;align-items:center;background:#fff;border-radius:16px;padding:5px 10px;font:700 12px system-ui,sans-serif;color:#0d2b3a;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:ew-resize;white-space:nowrap;user-select:none}
+#curtain .knob b{font-size:15px;color:#0b6e8f}
+.badge{display:inline-block;transform:translate(-50%,-50%);font:700 11px/16px system-ui,sans-serif;color:#fff;border:2px solid #fff;border-radius:10px;padding:0 6px;box-shadow:0 0 4px rgba(0,0,0,.6);white-space:nowrap}
+.zlow .badge .nm{display:none}
+.infoi{width:22px;height:22px;box-sizing:border-box;border-radius:50%;background:#1565c0;border:2px solid #fff;color:#fff;font:italic 700 14px/18px Georgia,serif;text-align:center;box-shadow:0 0 4px rgba(0,0,0,.6);cursor:pointer}
+.rules ul{margin:4px 0 6px;padding-left:18px}.rules li{margin:2px 0}
+.tool{display:block;width:100%;margin:4px 0;border:0;border-radius:6px;padding:6px 8px;background:#0d2b3a;color:#fff;font-weight:600;cursor:pointer;text-align:left}
+.panel a.small{font-size:11px;margin-left:21px}
+#condBox{display:none;font-size:12px;margin:2px 0 4px}#condBox input{width:100%}#condBox .na,#condBox.none{color:#8a8f96}
+.condcv{position:absolute;left:0;top:0;pointer-events:none}
+#slate{display:none}
+body.slate .panel,body.slate #tog,body.slate .leaflet-control-container,body.slate #curtain,body.slate .coord{display:none!important}
+body.slate #map{position:relative;width:281mm;height:172mm;inset:auto}
+body.slate #slate{display:block;width:281mm;font:11px/1.3 system-ui,sans-serif;color:#0d2b3a;margin-top:2mm}
+#slate .st{font-size:13px;margin-bottom:2px}#slate .sl{display:flex;flex-wrap:wrap;gap:2px 12px}#slate .sl span{display:inline-flex;align-items:center;gap:4px}#slate .sn{color:#556;margin-top:2px}
+@page{size:A4 landscape;margin:8mm}
+@media print{body.slate{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
 <div id="map"></div>
 <button id="tog" onclick="document.querySelector('.panel').classList.toggle('open')">Layers</button>
@@ -50,6 +70,7 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
  <h2>Background</h2>
  <label><input type="radio" name="bg" value="illus" checked> Illustrated</label>
  <label><input type="radio" name="bg" value="aerial"> NSW aerial photo</label>
+ <label><input type="checkbox" id="y43on"> 1943 photo (drag the curtain)</label>
  <h2>Style</h2>
  <label><input type="radio" name="sty" value="nat"> Natural</label>
  <label><input type="radio" name="sty" value="uw" checked> Underwater (darker = deeper)</label>
@@ -58,6 +79,10 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
  <h2>Habitats</h2><div id="g-hab"></div><div id="hablegend" class="hleg" style="display:none"></div>
  <h2>Lines and areas</h2><div id="g-lines"></div>
  <h2>Things to find</h2><div id="g-points"></div>
+ <h2>Access, safety and stories</h2><div id="g-safety"></div><a href="#" id="rulesLink" class="small">Reserve rules: what you can and can't do &rarr;</a>
+ <h2>Conditions (forecast)</h2><div id="g-cond"><label><input type="checkbox" id="condOn"> Swell and wind chop</label>
+  <div id="condBox"><input type="range" id="condT" min="0" max="0" value="0"><div id="condTxt"></div></div></div>
+ <h2>Print</h2><button class="tool" id="slateBtn">Print a dive slate (this view, these layers)</button>
  <div class="note">Depths are below chart datum (zero tide). Positions: GPS where published on viz.net.au, otherwise from the hand-drawn map (a few metres). Not for navigation. Aerial imagery © Spatial Services NSW. Reserve boundary © NSW DPIRD (CC BY 4.0). Depth contours from NSW Marine LiDAR 2018 © NSW DCCEEW (SEED, CC BY), converted to zero tide; our own readings (2020-2026) run 1-2 m deeper. Streets and buildings © OpenStreetMap contributors (ODbL). CC BY-NC-ND.</div>
 </div>
 <script>
@@ -133,7 +158,7 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   });
   add('lines','Depth contours, every 2 m (NSW 2018 survey)',L.layerGroup([ctl,ctlab]),'#1b4f8a',false);
   add('lines','Depths from earlier surveys',old,'#5a2a6a',false);
-  add('lines','Aquatic reserve boundary',L.geoJSON(zf('reserve'),{style:{color:'#ee008c',weight:3,dashArray:'8 8'}}),'#ee008c',false);
+  add('lines','Aquatic reserve boundary',L.geoJSON(zf('reserve'),{style:{color:'#ee008c',weight:3,dashArray:'8 8'},onEachFeature:(f,l)=>l.bindPopup(()=>RULES,{maxWidth:280})}),'#ee008c',false);
   add('lines','8 m line, low and high tide (earlier)',L.geoJSON(zf('line8'),{style:{color:'#2e3191',weight:2,dashArray:'5 6'}}),'#2e3191',false);
   // owner 18 Dec 2026: Goggles Graveyard as a yellow X like the other objects, at the centre of the old circle
   {const c=zf('goggles').features[0].geometry.coordinates,n=c.length,cy=c.reduce((s,q)=>s+q[1],0)/n,cx=c.reduce((s,q)=>s+q[0],0)/n;
@@ -247,5 +272,233 @@ map.on('click',e=>{
    <line x1="190" y1="148" x2="560" y2="148" stroke="#f2c14e" stroke-width="3"/>
    <text x="190" y="182" font-style="italic" font-size="30" fill="#f2c14e">by Marco Bordieri</text></g>`;
  L.svgOverlay(s,[[S,W],[N,E]],{interactive:false}).addTo(map);}
+
+/* ===== Additions (owner, 18 Dec 2026): 1943 curtain, ways in and out, defibrillators and phones, reserve rules,
+   printable dive slate, swell and chop overlay. ===== */
+
+// ---- 1943 aerial under a curtain: the left of the line shows 1943, the right shows today
+{
+  map.createPane('y43').style.zIndex = 380;   // over the seabed tiles and the depth tint, under the lines and labels
+  const y43 = L.tileLayer('https://portal.spatial.nsw.gov.au/tileservices/Hosted/HistoricalImagery1943/MapServer/tile/{z}/{y}/{x}',
+    { maxNativeZoom: 20, maxZoom: 22, pane: 'y43', attribution: '1943 imagery © Spatial Services NSW' });
+  const cur = document.createElement('div'); cur.id = 'curtain';
+  cur.innerHTML = '<div class="bar"></div><div class="knob"><span>1943</span><b>&#x2194;</b><span>Today</span></div>';
+  map.getContainer().append(cur); L.DomEvent.disableClickPropagation(cur); L.DomEvent.disableScrollPropagation(cur);
+  let fx = 0.5;
+  const clip = () => {
+    if (!map.hasLayer(y43)) return;
+    const s = map.getSize(), x = Math.round(s.x * fx), nw = map.containerPointToLayerPoint([0, 0]), se = map.containerPointToLayerPoint(s),
+      cx = map.containerPointToLayerPoint([x, 0]).x;
+    y43.getContainer().style.clip = 'rect(' + [nw.y, cx, se.y, nw.x].join('px,') + 'px)'; cur.style.left = x + 'px';
+  };
+  map.on('move zoom zoomend resize viewreset', clip); y43.on('load tileload', clip);
+  let drag = false;
+  const at = e => { const r = map.getContainer().getBoundingClientRect(); fx = Math.min(.98, Math.max(.02, (e.clientX - r.left) / r.width)); clip(); };
+  cur.addEventListener('pointerdown', e => { drag = true; cur.setPointerCapture(e.pointerId); map.dragging.disable(); at(e); e.preventDefault(); });
+  cur.addEventListener('pointermove', e => { if (drag) at(e); });
+  const up = () => { if (drag) { drag = false; map.dragging.enable(); } };
+  cur.addEventListener('pointerup', up); cur.addEventListener('pointercancel', up);
+  const cb = document.getElementById('y43on');
+  cb.onchange = () => { if (cb.checked) { y43.addTo(map); cur.style.display = 'block'; clip(); } else { map.removeLayer(y43); cur.style.display = 'none'; } };
+}
+
+// ---- Ways in and out; defibrillators, emergency phones, lifeguards. Positions from OpenStreetMap (Dec 2026): check on site.
+{
+  const AED = '<br><a href="https://app.viz.net.au/Manly-Swim/aed.html" target="_blank" rel="noopener">Defibrillator and CPR guide &rarr;</a>';
+  const OSM = '<br><small>Position from OpenStreetMap. Check on site.</small>';
+  const badge = (txt, bg, dx = 0, dy = 0) => L.divIcon({ className: '', iconSize: null, iconAnchor: [0, 0],
+    html: `<div class="badge" style="background:${bg};margin:${dy}px 0 0 ${dx}px">${txt}</div>` });
+  const WAYS = [
+    { ll: [-33.800844, 151.293627], n: 'Bower Lane', t: 'Steps from Marine Parade (Bower Lane Ocean Stairs) down to the water.' },
+    { ll: [-33.800815, 151.294523], n: 'Fairy Bower', t: 'Steps at Fairy Bower, by the ocean pool and the public toilets. Outdoor showers.' },
+    { ll: [-33.80045, 151.2972], n: 'Shelly Beach', t: 'Sand entry. Toilets and showers at the Shelly Beach amenities.' },
+    { ll: [-33.79935, 151.29112], n: '&larr; South Steyne', t: 'South Steyne beach, just west of the map along Marine Parade. Lifeguards at Manly Surf Life Saving Club, and a public defibrillator by the outdoor shower.' + AED, edge: true },
+  ];
+  const SAFE = [
+    { ll: [-33.800993, 151.29851], k: 'AED', c: '#0a8f3c', n: 'Public defibrillator', t: 'Shelly Beach, at the amenities building.' + AED },
+    { ll: [-33.800892, 151.297803], k: '&#x260E;', c: '#c62828', n: 'Emergency phone', t: 'Shelly Beach. Call 000 in an emergency.' },
+    { ll: [-33.800813, 151.294551], k: '&#x260E;', c: '#c62828', n: 'Emergency phone', t: 'Fairy Bower. Call 000 in an emergency.', dy: 22 },   // sits under the Fairy Bower entry badge
+  ];
+  const ways = L.layerGroup(WAYS.map(w => L.marker(w.ll, { icon: badge((w.edge ? '' : '&#x2195;<span class="nm"> ') + w.n + (w.edge ? '' : '</span>'), '#0b6e8f') })
+    .bindPopup(`<b>${w.n.replace('&larr; ', '')}</b><br>${w.t}${w.edge ? '' : OSM}`)));
+  const safe = L.layerGroup(SAFE.map(s => L.marker(s.ll, { icon: badge(s.k, s.c, s.dx || 0, s.dy || 0) }).bindPopup(`<b>${s.n}</b><br>${s.t}${OSM}`)));
+  // owner 18 Dec 2026: an (i) where there is a story to read
+  const INFO = [
+    { ll: [-33.80071, 151.29402], n: 'Fairy Bower beach', t: 'There used to be a sandy beach here, below Bower Lane. Read how it disappeared.',
+      url: 'https://www.dailytelegraph.com.au/newslocal/manly-daily/fairy-bower-the-beach-that-disappeared-before-our-eyes/news-story/2979245769514a6f9ec84ee69968ea02', src: 'Manly Daily, 21 Jan 2022' },
+  ];
+  const info = L.layerGroup(INFO.map(o => L.marker(o.ll, { icon: L.divIcon({ className: '', iconSize: [22, 22], html: '<div class="infoi">i</div>' }) })
+    .bindPopup(`<b>${o.n}</b><br>${o.t}<br><a href="${o.url}" target="_blank" rel="noopener" style="font-weight:600">Read the story &rarr;</a><br><small>${o.src}</small>`)));
+  add('safety', 'Stories and history', info, '#1565c0');
+  const zc = () => map.getContainer().classList.toggle('zlow', map.getZoom() < 17.5); map.on('zoomend', zc); zc();
+  add('safety', 'Ways in and out', ways, '#0b6e8f');
+  add('safety', 'Defibrillator and emergency phones', safe, '#c62828');
+}
+
+// ---- Reserve rules, on a tap of the boundary or the panel link. Source: NSW DPIRD (no-take since 2002); anchoring: Transport for NSW.
+const RULES = `<div class="rules"><b>Cabbage Tree Bay Aquatic Reserve</b><br>A no-take reserve since 2002.
+ <ul><li>No fishing of any kind: line, spear or net.</li>
+ <li>No animals or marine plants, alive or dead, may be caught, collected or interfered with. That includes shells.</li>
+ <li>Swimming, snorkelling, diving, surfing and underwater photography are all welcome.</li>
+ <li>Boats: anchor only in water deeper than 8 m, to protect the seagrass (the "8 m line" layer).</li>
+ <li>No dogs on the beaches or in the reserve.</li></ul>
+ <a href="https://www.dpi.nsw.gov.au/fishing/marine-protected-areas/aquatic-reserves/cabbage-tree-bay-aquatic-reserve" target="_blank" rel="noopener">The rules from NSW DPIRD &rarr;</a></div>`;
+document.getElementById('rulesLink').onclick = e => { e.preventDefault(); L.popup({ maxWidth: 280 }).setLatLng(map.getCenter()).setContent(RULES).openOn(map); };
+
+// ---- Printable dive slate: what is on screen, with the layers that are switched on, on one A4 landscape page
+document.getElementById('slateBtn').onclick = () => {
+  const keep = { c: map.getCenter(), z: map.getZoom() };
+  const items = [...document.querySelectorAll('.panel label')].filter(l => { const i = l.querySelector('input'); return i && i.type === 'checkbox' && i.checked && !i.closest('#g-cond'); })
+    .map(l => '<span>' + l.innerHTML.replace(/<input[^>]*>/, '') + '</span>').join('');
+  const sl = document.getElementById('slate');
+  sl.innerHTML = `<div class="st"><b>Cabbage Tree Bay</b> · Underwater map by Marco Bordieri · app.viz.net.au/ctb-map · printed ${new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+    <div class="sl">${items}</div><div class="sn">Depths below chart datum (zero tide). Not for navigation. Aerial imagery © Spatial Services NSW.</div>`;
+  const b = map.getBounds(); document.body.classList.add('slate'); map.invalidateSize(false); map.fitBounds(b, { animate: false }); map.setView(map.getCenter(), Math.round(map.getZoom()), { animate: false });   // a whole zoom step: no tile seams on paper
+  // every tile printed as its own picture leaves hairlines between them on paper and in PDFs: flatten the tile layers into
+  // one canvas (in their stacking order), shown in place of the tile panes while printing. Lines, markers and labels stay sharp on top.
+  let flat = null; const PANES = ['tilePane', 'uw', 'y43'];
+  const flatten = () => {
+    const sz = map.getSize(), k = 2, mr = map.getContainer().getBoundingClientRect();
+    if (!map.getPane('flat')) map.createPane('flat').style.zIndex = 395;
+    flat = L.DomUtil.create('canvas', '', map.getPane('flat')); flat.width = sz.x * k; flat.height = sz.y * k;
+    flat.style.cssText = `position:absolute;width:${sz.x}px;height:${sz.y}px`; L.DomUtil.setPosition(flat, map.containerPointToLayerPoint([0, 0]));
+    const g = flat.getContext('2d');
+    for (const pn of PANES) {
+      const pane = map.getPane(pn); if (!pane) continue;
+      const layers = [...pane.querySelectorAll(':scope > .leaflet-layer')].filter(l => getComputedStyle(l).display !== 'none')
+        .sort((a, b) => (+getComputedStyle(a).zIndex || 0) - (+getComputedStyle(b).zIndex || 0));
+      for (const ly of layers) {
+        g.save();
+        if (ly.style.clip && ly.style.clip.startsWith('rect')) { const cl = document.getElementById('curtain').getBoundingClientRect().left - mr.left; g.beginPath(); g.rect(0, 0, cl * k, sz.y * k); g.clip(); }
+        g.globalAlpha = +(getComputedStyle(ly).opacity || 1);
+        for (const im of ly.querySelectorAll('img.leaflet-tile')) {
+          if (!im.complete || !im.naturalWidth || getComputedStyle(im).visibility === 'hidden') continue;
+          const r = im.getBoundingClientRect(), x0 = Math.round((r.left - mr.left) * k), y0 = Math.round((r.top - mr.top) * k),
+            x1 = Math.round((r.right - mr.left) * k), y1 = Math.round((r.bottom - mr.top) * k);
+          try { g.drawImage(im, x0, y0, x1 - x0, y1 - y0); } catch (e) {}
+        }
+        g.restore();
+      }
+    }
+    PANES.forEach(pn => { const pane = map.getPane(pn); if (pane) pane.style.visibility = 'hidden'; });
+  };
+  const unflatten = () => { if (flat) { flat.remove(); flat = null; } PANES.forEach(pn => { const pane = map.getPane(pn); if (pane) pane.style.visibility = ''; }); };
+  const go = () => { flatten(); setTimeout(() => window.print(), 50); };
+  const done = () => { unflatten(); document.body.classList.remove('slate'); map.invalidateSize(false); map.setView(keep.c, keep.z, { animate: false }); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  let n = 0; const wait = () => { const ok = [...document.querySelectorAll('img.leaflet-tile')].every(i => i.complete); if (ok || ++n > 40) setTimeout(go, 300); else setTimeout(wait, 150); };
+  setTimeout(wait, 400);
+};
+
+// ---- Swell and wind chop, animated, from the Swim Manly forecast feeds (NSW nearshore model at the bay mouth; WillyWeather wind).
+// Direction and relative size only; the one number shown is the forecast at the bay mouth, labelled as such. No verdicts here.
+{
+  map.createPane('cond').style.zIndex = 450; map.getPane('cond').style.pointerEvents = 'none';
+  const cv = L.DomUtil.create('canvas', 'condcv', map.getPane('cond')); const cx = cv.getContext('2d');
+  const mask = document.createElement('canvas'), mx = mask.getContext('2d');
+  const box = document.getElementById('condBox'), sld = document.getElementById('condT'), out = document.getElementById('condTxt');
+  let H = null, on = false, raf = null, idx = 0, parts = [];
+  const DIR = d => ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
+  // Sydney wall clock (AEST +10 / AEDT +11): both switches fall at 16:00 UTC on the Saturday before the first Sunday of Oct / Apr
+  const edge = (y, m) => { const d = new Date(Date.UTC(y, m, 1)); d.setUTCDate(1 + ((7 - d.getUTCDay()) % 7) - 1); d.setUTCHours(16, 0, 0, 0); return d.getTime(); };
+  const off = t => { const y = new Date(t).getUTCFullYear(); return (t >= edge(y, 9) || t < edge(y, 3)) ? 11 : 10; };
+  const local = s => { const t = Date.parse(s.replace(' ', 'T') + 'Z'); return t - off(t) * 3600e3; };   // WillyWeather times are Sydney local
+  async function load() {
+    const [ns, ww] = await Promise.all([
+      fetch('https://bold-rain-6ded.sticasale.workers.dev/nearshore').then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch('https://bold-rain-6ded.sticasale.workers.dev/forecast?location=swimmers&days=4').then(r => r.ok ? r.json() : null).catch(() => null)]);
+    const w = {};
+    try { for (const d of ww.forecasts.wind.days) for (const e of d.entries) w[Math.round(local(e.dateTime) / 3600e3)] = e; } catch (e) {}
+    const rows = [];
+    try {
+      const s = ns.payload.data.wave_summary, g = n => s.series.find(x => x.name === n).data;
+      const hs = g('hs_swl'), tp = g('tp_swl'), dp = g('dp_swl'), he = g('hs_sea'), te = g('tp_sea'), de = g('dp_sea');
+      s.dims.time.forEach((k, i) => { const t = Date.parse(k.replace(' ', 'T') + 'Z'); const wi = w[Math.round(t / 3600e3)];
+        rows.push({ t, hs: hs[i], tp: tp[i], dp: dp[i], he: he[i], te: te[i], de: de[i], ws: wi ? wi.speed : null, wd: wi ? wi.direction : null }); });
+    } catch (e) {}
+    const now = Date.now() - 3600e3;
+    H = rows.filter(r => r.t >= now && r.t < now + 73 * 3600e3);
+    if (!H.length) { H = null; box.classList.add('none'); out.textContent = 'Forecast unavailable just now.'; return; }
+    sld.max = H.length - 1; sld.value = 0; idx = 0; show();
+  }
+  function show() {
+    const r = H[idx], d = new Date(r.t);
+    const when = d.toLocaleString('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short', hour: 'numeric', hour12: true });
+    out.innerHTML = `<b>${when}</b><br>Swell ${r.hs.toFixed(1)} m, ${Math.round(r.tp)} s, from ${DIR(r.dp)}<br>Wind sea ${r.he.toFixed(1)} m from ${DIR(r.de)}` +
+      (r.ws != null ? `<br>Wind ${Math.round(r.ws)} km/h from ${DIR(r.wd)}` : '<br><span class="na">Wind: no forecast</span>') +
+      '<br><small>Forecast at the bay mouth (NSW nearshore model) and WillyWeather wind</small>';
+    parts = [];
+  }
+  sld.oninput = () => { idx = +sld.value; show(); };
+  function fit() {
+    const s = map.getSize(); cv.width = s.x; cv.height = s.y; cv.style.width = s.x + 'px'; cv.style.height = s.y + 'px';
+    L.DomUtil.setPosition(cv, map.containerPointToLayerPoint([0, 0]));
+    // water mask from the 2018 depth grid: draw only where the grid says water; outside the grid (open sea) counts as water
+    const k = 6, w = Math.ceil(s.x / k), h = Math.ceil(s.y / k); mask.width = w; mask.height = h;
+    const im = mx.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const ll = map.containerPointToLatLng([x * k + k / 2, y * k + k / 2]);
+      let wet = true;
+      const TB = BOUNDS.tex; if (ll.lng < TB.W || ll.lng > TB.E || ll.lat > TB.N || ll.lat < TB.S) wet = false;
+      else if (DG && ll.lng >= DG.W && ll.lng <= DG.E && ll.lat <= DG.N && ll.lat >= DG.S) { const dd = depthAt(ll); wet = dd != null && dd >= 0.3; }
+      else wet = false;   // outside the survey grid: not drawn (land, or off the map)
+      im.data[(y * w + x) * 4 + 3] = wet ? 255 : 0;
+    }
+    mx.putImageData(im, 0, 0);
+  }
+  map.on('moveend zoomend resize', () => { if (on) fit(); });
+  map.on('move', () => { if (on) L.DomUtil.setPosition(cv, map.containerPointToLayerPoint([0, 0])); });
+  const mpp = () => 156543.03 * Math.cos(map.getCenter().lat * Math.PI / 180) / 2 ** map.getZoom();
+  let t0 = performance.now();
+  function frame(now) {
+    raf = requestAnimationFrame(frame); if (!H) return;
+    const r = H[idx], t = (now - t0) / 1000, W = cv.width, Hh = cv.height, m = mpp();
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, W, Hh);
+    // swell crests: travel toward dp+180, spacing = deep-water wavelength, speed = phase speed (real time)
+    const th = r.dp * Math.PI / 180, ux = -Math.sin(th), uy = Math.cos(th);   // unit vector of travel, screen y down
+    const Lm = 9.81 * r.tp * r.tp / (2 * Math.PI), lam = Math.max(24, Lm / m), c = Lm / r.tp / m;
+    const D = Math.hypot(W, Hh), ph = (t * c) % lam, a = Math.min(.6, .3 + .3 * r.hs);
+    cx.lineCap = 'round'; cx.lineJoin = 'round';
+    for (let s = -D / 2 - lam + ph; s < D / 2 + lam; s += lam) {
+      const px = W / 2 + ux * s, py = Hh / 2 + uy * s;
+      // one continuous crest: a soft wide band and a thin bright core, gently curved, fading in and out along its length
+      for (const [lw, k] of [[10 + 8 * Math.min(1, r.hs), .35], [2 + 1.5 * Math.min(1, r.hs), 1]]) {
+        let prev = null;
+        for (let q = -D / 2; q <= D / 2; q += 10) {
+          const wob = Math.sin(q * 0.012 + s * 0.04) * 10, x = px - uy * q + ux * wob, y = py + ux * q + uy * wob;
+          if (prev) {
+            const fade = Math.max(0, Math.sin(q * 0.006 + s * 0.023)) ** 0.7;
+            cx.strokeStyle = `rgba(255,255,255,${(a * k * fade).toFixed(3)})`; cx.lineWidth = lw;
+            cx.beginPath(); cx.moveTo(prev[0], prev[1]); cx.lineTo(x, y); cx.stroke();
+          }
+          prev = [x, y];
+        }
+      }
+    }
+    // wind chop: small ripples that drift downwind, swell up and fade; how many grows with the wind speed
+    if (r.ws != null) {
+      const wt = r.wd * Math.PI / 180, vx = -Math.sin(wt), vy = Math.cos(wt), n = Math.round(Math.min(400, r.ws * 4) * (W * Hh) / 4e5);
+      while (parts.length < n) parts.push({ x: Math.random() * W, y: Math.random() * Hh, a: Math.random() * 3, l: 1.6 + Math.random() * 1.4 });
+      parts.length = n;
+      const sp = 3 + r.ws * 0.4, ang = Math.atan2(vy, vx);
+      cx.lineWidth = 1.4;
+      for (const p of parts) {
+        p.a += 1 / 60; if (p.a > p.l) { p.x = Math.random() * W; p.y = Math.random() * Hh; p.a = 0; }
+        p.x += vx * sp / 60; p.y += vy * sp / 60;
+        const life = Math.sin(Math.PI * p.a / p.l), rad = 4 + r.ws * 0.12 + 3 * p.a / p.l;
+        cx.strokeStyle = `rgba(200,245,255,${(0.55 * life).toFixed(3)})`;
+        cx.beginPath(); cx.arc(p.x - vx * rad, p.y - vy * rad, rad, ang - 0.7, ang + 0.7); cx.stroke();   // a crest bowed downwind
+      }
+    }
+    cx.globalCompositeOperation = 'destination-in'; cx.imageSmoothingEnabled = true; cx.drawImage(mask, 0, 0, W, Hh);
+  }
+  const cb = document.getElementById('condOn');
+  cb.onchange = async () => {
+    on = cb.checked; box.style.display = on ? 'block' : 'none';
+    if (on) { fit(); if (!H) { out.textContent = 'Loading the forecast…'; await load(); } if (!raf) raf = requestAnimationFrame(frame); cv.style.display = 'block'; }
+    else { cancelAnimationFrame(raf); raf = null; cv.style.display = 'none'; }
+  };
+}
 </script>
+<div id="slate"></div>
 </body></html>
