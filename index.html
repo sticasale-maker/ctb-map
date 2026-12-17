@@ -50,8 +50,8 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
  <label><input type="radio" name="bg" value="illus" checked> Illustrated</label>
  <label><input type="radio" name="bg" value="aerial"> NSW aerial photo</label>
  <h2>Style</h2>
- <label><input type="radio" name="sty" value="nat" checked> Natural</label>
- <label><input type="radio" name="sty" value="uw"> Underwater (darker = deeper)</label>
+ <label><input type="radio" name="sty" value="nat"> Natural</label>
+ <label><input type="radio" name="sty" value="uw" checked> Underwater (darker = deeper)</label>
  <h2>Seabed</h2><div id="g-seabed"></div>
  <h2>Survey Dec 2026</h2><div id="g-survey"></div>
  <h2>Habitats</h2><div id="g-hab"></div><div id="hablegend" class="hleg" style="display:none"></div>
@@ -66,7 +66,7 @@ const aerial=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/publi
 
 
 // bump TV on every tile release: Cloudflare and browsers keep tiles 4 h, so the same address shows old tiles (18 Dec 2026)
-const TV='2026-12-18a';
+const TV='2026-12-18b';
 const T=(n,o)=>L.tileLayer('tiles/'+n+'/{z}/{x}/{y}.webp?v='+TV,Object.assign({minZoom:15,maxZoom:22,maxNativeZoom:20,bounds:[[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],errorTileUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='},o||{}));
 const illus=T('painted',{attribution:'Illustration from imagery © Spatial Services NSW and © OpenStreetMap contributors'});
 const tex={seabed:T('seabed'),deepreef:T('deepreef'),kelp:T('kelp'),shore:T('shore'),fringe:T('fringe'),boulders:T('boulders'),seagrass:T('seagrass')};
@@ -76,7 +76,9 @@ document.querySelectorAll('input[name=bg]').forEach(r=>r.onchange=()=>{map.remov
 map.createPane('uw').style.zIndex=350;map.getPane('uw').style.pointerEvents='none';
 const uw=T('uwtint',{pane:'uw'});
 const setSty=v=>{if(v==='uw')uw.addTo(map);else map.removeLayer(uw);try{localStorage.ctbSty=v}catch(e){}};
-document.querySelectorAll('input[name=sty]').forEach(r=>{r.onchange=()=>setSty(r.value);try{if(localStorage.ctbSty===r.value){r.checked=true;setSty(r.value)}}catch(e){}});
+// Underwater is the default since 18 Dec 2026 (owner); a phone that picked a style keeps it
+let sty0='uw';try{sty0=localStorage.ctbSty||'uw'}catch(e){}
+document.querySelectorAll('input[name=sty]').forEach(r=>{r.onchange=()=>setSty(r.value);r.checked=r.value===sty0});setSty(sty0);
 function add(group,name,layer,sw,on=true){
   const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=on;
   i.onchange=()=>i.checked?layer.addTo(map):map.removeLayer(layer);
