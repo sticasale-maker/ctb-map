@@ -35,19 +35,10 @@ const photo=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/public
 const base=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Base_Map/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21,attribution:'© Spatial Services NSW · depths NSW LiDAR 2018 (CC BY), zero tide · seagrass VIZ Dec 2026'});
 const chart=L.layerGroup([base]).addTo(map);
 map.createPane('depth').style.zIndex=250;map.createPane('lines').style.zIndex=420;map.getPane('lines').style.pointerEvents='none';
-fetch('data/depth_seed2018.json').then(r=>r.json()).then(J=>{const im=new Image();im.onload=()=>{
-  // smooth the 2 m survey grid: land (no data) counts as 0 m, then upscale 4x with smoothing before the bands are drawn
-  const c0=document.createElement('canvas');c0.width=J.w;c0.height=J.h;const x0=c0.getContext('2d');x0.drawImage(im,0,0);
-  const d0=x0.getImageData(0,0,J.w,J.h);for(let i=0;i<d0.data.length;i+=4){if(d0.data[i]===J.nodata){d0.data[i]=d0.data[i+1]=d0.data[i+2]=0}d0.data[i+3]=255}x0.putImageData(d0,0,0);
-  const K=4,c=document.createElement('canvas');c.width=J.w*K;c.height=J.h*K;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(c0,0,0,c.width,c.height);
-  const d=x.getImageData(0,0,c.width,c.height),p=d.data;
-  // chart bands: drying/0-2 m, 2-5, 5-8, 8-10, 10-15, deeper
-  const band=v=>v<2?[120,180,225]:v<5?[155,203,236]:v<8?[190,222,244]:v<10?[214,234,248]:v<15?[232,243,251]:[248,251,253];
-  for(let i=0;i<p.length;i+=4){const v=p[i]*J.scale;if(v<0.3){p[i+3]=0;continue}
-    const b=band(v);p[i]=b[0];p[i+1]=b[1];p[i+2]=b[2];p[i+3]=255}
-  x.putImageData(d,0,0);
-  L.imageOverlay(c.toDataURL(),[[J.S,J.W],[J.N,J.E]],{pane:'depth',interactive:false}).addTo(chart);
-};im.src='data/depth_seed2018.png'});
+// owner 18 Dec 2026: depth bands as smooth vector shapes, sharp at any zoom (the 2 m survey grid looked pixellated)
+const BANDC={0.3:'#78b4e1',2:'#9bcbec',5:'#bedef4',8:'#d6eaf8',10:'#e8f3fb',15:'#f8fbfd'};
+fetch('data/depth_bands2018.geojson').then(r=>r.json()).then(B=>{
+  L.geoJSON(B,{pane:'depth',interactive:false,style:f=>({stroke:false,fillColor:BANDC[f.properties.lo],fillOpacity:1})}).addTo(chart)});
 fetch('data/contours_seed2018.geojson').then(r=>r.json()).then(C=>{
   L.geoJSON(C,{pane:'lines',interactive:false,style:{color:'#4a78a8',weight:1,opacity:.8},
     onEachFeature:(f,l)=>{const g=f.geometry,cs=g.type==='LineString'?g.coordinates:g.type==='MultiLineString'?g.coordinates[0]:null;if(!cs||cs.length<4)return;
