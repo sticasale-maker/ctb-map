@@ -127,7 +127,9 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
         (mixed?'':'<br><small>'+(gps?'GPS position':'Position estimated from the map')+'</small>'));return m}));
     add('points','Weedy seadragons (last 12 months)',lay,'#ff7a1a');
   }).catch(()=>{});
-  add('points','Place names',L.layerGroup(pf('names').features.map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'',iconSize:[0,0]})}).bindTooltip(f.properties.name,{permanent:true,direction:f.properties.dir||'center',offset:f.properties.dir?[-4,0]:[0,0],className:'lbl area'}))),null);
+  // owner 18 Dec 2026: Poo Rock drawn top-down at true size, footprint from the NSW aerial
+  L.imageOverlay('img/poorock.svg?v='+TV,[[-33.8007102,151.2964663],[-33.8006726,151.2965203]],{interactive:false}).addTo(map);
+  add('points','Place names',L.layerGroup(pf('names').features.map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'',iconSize:[0,0]})}).bindTooltip(f.properties.name,{permanent:true,direction:f.properties.dir||'center',offset:f.properties.off||(f.properties.dir?[-4,0]:[0,0]),className:'lbl area'}))),null);
   map.fitBounds([[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],{padding:[0,0]});
 });
 L.control.scale({imperial:false}).addTo(map);

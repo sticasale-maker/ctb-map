@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 125">
+  <!-- Poo Rock, top-down at true size (about 4.3 x 3.4 m), footprint traced from the NSW aerial; owner 18 Dec 2026 -->
+  <defs>
+    <filter id="r" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="3" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter>
+    <filter id="tex"><feTurbulence type="fractalNoise" baseFrequency="0.25" numOctaves="3" seed="9" result="t"/><feColorMatrix in="t" type="saturate" values="0" result="g"/><feComponentTransfer in="g"><feFuncA type="linear" slope="0.35"/></feComponentTransfer><feComposite in2="SourceGraphic" operator="in"/></filter>
+    <radialGradient id="top" cx="62%" cy="38%" r="65%"><stop offset="0" stop-color="#b8a184"/><stop offset="0.4" stop-color="#8a7154"/><stop offset="0.75" stop-color="#5e4a37"/><stop offset="1" stop-color="#30251c"/></radialGradient>
+    <clipPath id="c"><path id="fp" d="M10 30 L42 8 L88 10 L118 36 L136 70 L122 102 L78 112 L36 106 L12 78 Z"/></clipPath>
+  </defs>
+  <path d="M2 40 L34 18 L80 20 L110 46 L128 80 L114 112 L70 122 L28 116 L4 88 Z" fill="#0d1e26" opacity="0.45"/>
+  <g filter="url(#r)">
+    <use href="#fp" fill="url(#top)"/>
+    <g clip-path="url(#c)">
+      <rect width="150" height="125" fill="#000" filter="url(#tex)"/>
+      <path d="M20 38 Q60 22 104 40" stroke="#5a4a3a" stroke-width="2" fill="none" opacity="0.6"/>
+      <path d="M58 14 L70 60 L64 108" stroke="#4a3c30" stroke-width="1.6" fill="none" opacity="0.55"/>
+      <path d="M70 60 Q100 64 130 78" stroke="#4a3c30" stroke-width="1.4" fill="none" opacity="0.5"/>
+      <path d="M14 76 Q40 70 66 82" stroke="#e8e2d6" stroke-width="1" fill="none" opacity="0.4"/>
+      <!-- guano on the high side -->
+      <g fill="#f4f1ea" opacity="0.85">
+        <path d="M76 22 Q92 20 102 34 Q90 40 80 34 Z"/><ellipse cx="98" cy="50" rx="9" ry="5"/>
+        <ellipse cx="64" cy="30" rx="5" ry="3"/><ellipse cx="88" cy="64" rx="4" ry="2.5"/><ellipse cx="112" cy="58" rx="3" ry="2"/>
+        <path d="M100 52 L104 74 L101 74 L97 56Z"/><path d="M84 34 L82 52 L80 52 L80 36Z"/>
+      </g>
+      <path d="M12 78 L36 106 L78 112 L122 102 L136 70 L124 92 L80 104 L40 98 Z" fill="#2a211a" opacity="0.45"/>
+    </g>
+    <use href="#fp" fill="none" stroke="#3a2f26" stroke-width="1.5"/>
+  </g>
+</svg>
