@@ -15,15 +15,49 @@ html,body{margin:0;height:100%;font:16px/1.3 system-ui,-apple-system,Segoe UI,Ro
 .back{position:absolute;z-index:1000;top:10px;right:10px;background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;color:#0d2b3a;text-decoration:none;box-shadow:0 1px 6px rgba(0,0,0,.3)}
 .key{position:absolute;z-index:1000;top:10px;left:50px;background:rgba(255,255,255,.93);border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 1px 6px rgba(0,0,0,.3)}
 .key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin:0 5px -1px 0}
+.dl{font:700 11px system-ui,sans-serif;color:#2d5d8f;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap;transform:translate(-50%,-50%)}
+.dl.d8{color:#0b2f6b;font-size:12px}
+.sw{background:#fff;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.3);overflow:hidden;display:flex}
+.sw button{border:0;background:#fff;padding:7px 11px;font:600 13px system-ui,sans-serif;color:#0d2b3a}.sw button.on{background:#0d2b3a;color:#fff}
+.key{top:48px!important;left:auto!important;right:10px}
 </style></head><body>
 <div id="map"></div>
 <a href="./" class="back">Diver map</a>
-<div class="key"><i style="background:#8dff2e;border:2px solid #fff;box-shadow:0 0 0 1.5px #000"></i>Seagrass</div>
+<div class="key"><i style="background:#8dff2e;border:2px solid #fff;box-shadow:0 0 0 1.5px #000"></i>Seagrass &nbsp; <i style="background:#0b2f6b;height:3px;width:16px;margin-bottom:3px"></i>8 m line</div>
 <div id="bar" class="unk"><div id="msg">Where is your boat?<span id="sub">Tap "Find me". Your position stays on your phone.</span></div><button id="go">Find me</button></div>
 <script>
 const map=L.map('map',{maxZoom:21}).setView([-33.7992,151.2955],18);
 map.attributionControl.setPrefix(false);
-L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:20,maxZoom:21,attribution:'Imagery © Spatial Services NSW · seagrass survey Dec 2026, VIZ'}).addTo(map);
+// owner 18 Dec 2026: a boating-chart look, default. Land and streets from the NSW base map; the water shaded by depth like a
+// nautical chart (shallow = blue, deep = white) from the NSW 2018 LiDAR survey; depth contours with the 8 m line picked out
+// (anchor deeper than 8 m: Transport for NSW); reserve boundary in chart magenta. "Photo" switches back to the aerial.
+const photo=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:20,maxZoom:21,attribution:'Imagery © Spatial Services NSW · seagrass survey Dec 2026, VIZ'});
+const base=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Base_Map/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21,attribution:'© Spatial Services NSW · depths NSW LiDAR 2018 (CC BY), zero tide · seagrass VIZ Dec 2026'});
+const chart=L.layerGroup([base]).addTo(map);
+map.createPane('depth').style.zIndex=250;map.createPane('lines').style.zIndex=420;map.getPane('lines').style.pointerEvents='none';
+fetch('data/depth_seed2018.json').then(r=>r.json()).then(J=>{const im=new Image();im.onload=()=>{
+  // smooth the 2 m survey grid: land (no data) counts as 0 m, then upscale 4x with smoothing before the bands are drawn
+  const c0=document.createElement('canvas');c0.width=J.w;c0.height=J.h;const x0=c0.getContext('2d');x0.drawImage(im,0,0);
+  const d0=x0.getImageData(0,0,J.w,J.h);for(let i=0;i<d0.data.length;i+=4){if(d0.data[i]===J.nodata){d0.data[i]=d0.data[i+1]=d0.data[i+2]=0}d0.data[i+3]=255}x0.putImageData(d0,0,0);
+  const K=4,c=document.createElement('canvas');c.width=J.w*K;c.height=J.h*K;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(c0,0,0,c.width,c.height);
+  const d=x.getImageData(0,0,c.width,c.height),p=d.data;
+  // chart bands: drying/0-2 m, 2-5, 5-8, 8-10, 10-15, deeper
+  const band=v=>v<2?[120,180,225]:v<5?[155,203,236]:v<8?[190,222,244]:v<10?[214,234,248]:v<15?[232,243,251]:[248,251,253];
+  for(let i=0;i<p.length;i+=4){const v=p[i]*J.scale;if(v<0.3){p[i+3]=0;continue}
+    const b=band(v);p[i]=b[0];p[i+1]=b[1];p[i+2]=b[2];p[i+3]=255}
+  x.putImageData(d,0,0);
+  L.imageOverlay(c.toDataURL(),[[J.S,J.W],[J.N,J.E]],{pane:'depth',interactive:false}).addTo(chart);
+};im.src='data/depth_seed2018.png'});
+fetch('data/contours_seed2018.geojson').then(r=>r.json()).then(C=>{
+  L.geoJSON(C,{pane:'lines',interactive:false,style:f=>f.properties.depth===8?{color:'#0b2f6b',weight:3,dashArray:'10 6'}:{color:'#4a78a8',weight:1,opacity:.8},
+    onEachFeature:(f,l)=>{const g=f.geometry,cs=g.type==='LineString'?g.coordinates:g.type==='MultiLineString'?g.coordinates[0]:null;if(!cs||cs.length<4)return;
+      const m=cs[Math.floor(cs.length/2)];const d=f.properties.depth;
+      L.marker([m[1],m[0]],{pane:'lines',interactive:false,icon:L.divIcon({className:'dl'+(d===8?' d8':''),iconSize:null,html:d===8?'8 m · anchor deeper':d+''})}).addTo(chart)}}).addTo(chart)});
+fetch('data/zones.geojson').then(r=>r.json()).then(Z=>{
+  L.geoJSON({type:'FeatureCollection',features:Z.features.filter(f=>f.properties.layer==='reserve')},{pane:'lines',interactive:false,style:{color:'#c2008f',weight:3,dashArray:'2 6'}}).addTo(chart)});
+const sw=L.control({position:'topleft'});sw.onAdd=()=>{const d=L.DomUtil.create('div','sw');d.innerHTML='<button class="on" data-v="chart">Chart</button><button data-v="photo">Photo</button>';
+  L.DomEvent.disableClickPropagation(d);d.onclick=e=>{const v=e.target.dataset.v;if(!v)return;d.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+    if(v==='chart'){map.removeLayer(photo);chart.addTo(map)}else{map.removeLayer(chart);photo.addTo(map).bringToBack()}};return d};sw.addTo(map);
 let grass=[],surveyed=null;
 Promise.all([fetch('data/survey2026.geojson').then(r=>r.json()),fetch('data/surveyed.geojson').then(r=>r.json())]).then(([S,V])=>{
   surveyed=V.geometry.coordinates[0];
