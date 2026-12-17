@@ -126,6 +126,10 @@ function add(group,name,layer,sw,on=true){
   l.append(i);if(sw){const s=document.createElement('span');s.className='sw';s.style.background=sw;l.append(s)}
   l.append(name);document.getElementById('g-'+group).append(l);if(on)layer.addTo(map);
 }
+// owner 19 Dec 2026: an SFW switch (last in Access, safety and stories, off by default, remembered on this device) shows tamer names
+let SFW=false;try{SFW=localStorage.ctbSfw==='1'}catch(e){}
+const SFWN={'The Big Dick':'The Big D'},sfwM=[],sfwPic=[],dn=n=>SFW&&SFWN[n]||n;   // with SFW on, the Big Dick's photo miniature is hidden too (owner)
+const sfwApply=()=>{sfwM.forEach(([m,n,pop])=>{m.setTooltipContent(dn(n));m.setPopupContent(pop.split(n).join(dn(n)))});sfwPic.forEach(m=>m.setOpacity(SFW?0:1))};
 const ico=(c,s=14,shape='circle')=>L.divIcon({className:'',iconSize:[s,s],html:shape==='x'
  ?`<svg width="${s}" height="${s}" viewBox="0 0 10 10"><path d="M1 1L9 9M9 1L1 9" stroke="#000" stroke-width="3.4"/><path d="M1 1L9 9M9 1L1 9" stroke="${c}" stroke-width="2"/></svg>`
  :`<div style="width:${s}px;height:${s}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 0 3px #000;box-sizing:border-box"></div>`});
@@ -188,15 +192,15 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   const MINIS=new Set(['The Big Cube','Stargazer Rock','The Big Dick','The Dragon Tooth']);
   const pt=(k,c,shape)=>L.layerGroup(pf(k).features.map(f=>{const p=f.properties,bike=k==='objects'&&p.name==='Motorbike 1',m=L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:bike?bikeIco():ico(c,shape==='x'?16:12,shape)});if(bike)bikes.push(m);
      const ml=k==='objects'&&MINIS.has(p.name);   // owner 18 Dec 2026: objects with a photo miniature: label left, picture right
-     m.bindTooltip(p.name,{permanent:k==='objects',direction:ml?'left':'right',className:'lbl',offset:bike?[14,-6]:ml?[-8,0]:[8,0]});
-     m.bindPopup(`<b>${p.name}</b>${p.depth?'<br>Depth '+p.depth:''}${p.note?'<br>'+p.note:''}${p.link?`<br><a href="${p.link.url}" target="_blank" rel="noopener" style="font-weight:600">${p.link.text} &rarr;</a><br><small>${p.link.src}</small>`:''}<br><small>${(([lo,la])=>`${Math.abs(la).toFixed(5)}° S, ${lo.toFixed(5)}° E`)(f.geometry.coordinates)}</small><br><small>${p.src==='GPS'?'GPS position (viz.net.au)':p.src==='video'?'Position from the 15 Dec 2026 survey video':p.src==='aerial'?'Position from a July 2026 aerial photo':'Position from the hand-drawn map'}</small>`);return m}));
+     m.bindTooltip(dn(p.name),{permanent:k==='objects',direction:ml?'left':'right',className:'lbl',offset:bike?[14,-6]:ml?[-8,0]:[8,0]});
+     const pop=`<b>${p.name}</b>${p.depth?'<br>Depth '+p.depth:''}${p.note?'<br>'+p.note:''}${p.link?`<br><a href="${p.link.url}" target="_blank" rel="noopener" style="font-weight:600">${p.link.text} &rarr;</a><br><small>${p.link.src}</small>`:''}<br><small>${(([lo,la])=>`${Math.abs(la).toFixed(5)}° S, ${lo.toFixed(5)}° E`)(f.geometry.coordinates)}</small><br><small>${p.src==='GPS'?'GPS position (viz.net.au)':p.src==='video'?'Position from the 15 Dec 2026 survey video':p.src==='aerial'?'Position from a July 2026 aerial photo':'Position from the hand-drawn map'}</small>`;m.bindPopup(pop.split(p.name).join(dn(p.name)));if(SFWN[p.name])sfwM.push([m,p.name,pop]);return m}));
   add('points','Objects and wrecks',pt('objects','#ffd400','x'),'#ffd400');
   // owner 18 Dec 2026: photo miniatures beside objects; per-object side (ur/r/dr) so they clear their neighbours when zoomed out, cut from the owner's viz.net.au dive-site photos (build/cutmini.py)
   {const MINI={'The Big Cube':['img/minis/bigcube.webp',0.84,'r'],'Stargazer Rock':['img/minis/stargazer.webp',0.55,'dr'],'The Big Dick':['img/minis/bigdick.webp',0.42,'ur'],'The Dragon Tooth':['img/minis/dragontooth.webp',1.47,'ur']},mg=L.layerGroup();
    const msz=()=>{const z=map.getZoom();return z<17?0:z<18?36:z<19?72:z<20?96:124};
    pf('objects').features.filter(f=>MINI[f.properties.name]).forEach(f=>{
      const ic=()=>{const R=MINI[f.properties.name][1],w=Math.round(msz()/Math.max(1,R*0.8)),h=Math.round(w*R);return L.divIcon({className:'mini',iconSize:[w,h],iconAnchor:[-6,{ur:h+4,r:Math.round(h/2),dr:-4}[MINI[f.properties.name][2]]],html:w?`<img src="${MINI[f.properties.name][0]}?v=${TV}" width="${w}" height="${h}" alt="">`:''})};
-     const m=L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:ic(),interactive:false,zIndexOffset:-200});map.on('zoomend',()=>m.setIcon(ic()));mg.addLayer(m)});
+     const m=L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:ic(),interactive:false,zIndexOffset:-200,opacity:SFW&&SFWN[f.properties.name]?0:1});if(SFWN[f.properties.name])sfwPic.push(m);map.on('zoomend',()=>m.setIcon(ic()));mg.addLayer(m)});
    add('points','Photo miniatures',mg,'#ffffff');}
   add('points','Acoustic receivers',pt('receivers','#00aeef'),'#00aeef',false);
   add('points','Truck tyres',pt('tyres','#333'),'#333',false);
@@ -345,6 +349,9 @@ map.on('click',e=>{
   const zc = () => map.getContainer().classList.toggle('zlow', map.getZoom() < 17.5); map.on('zoomend', zc); zc();
   add('safety', 'Ways in and out', ways, '#0b6e8f');
   add('safety', 'Defibrillator and emergency phones', safe, '#c62828');
+  { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.id = 'sfwOn'; i.checked = SFW;
+    i.onchange = () => { SFW = i.checked; try { localStorage.ctbSfw = SFW ? '1' : '0' } catch (e) {} sfwApply(); };
+    l.append(i, 'SFW names'); document.getElementById('g-safety').append(l); }
 }
 
 // ---- Reserve rules, on a tap of the boundary or the panel link. Source: NSW DPIRD (no-take since 2002); anchoring: Transport for NSW.
@@ -366,7 +373,7 @@ L.marker(RZ, { zIndexOffset: 500, icon: L.divIcon({ className: '', iconSize: [22
 // ---- Printable dive slate: what is on screen, with the layers that are switched on, on one A4 landscape page
 document.getElementById('slateBtn').onclick = () => {
   const keep = { c: map.getCenter(), z: map.getZoom() };
-  const items = [...document.querySelectorAll('.panel label')].filter(l => { const i = l.querySelector('input'); return i && i.type === 'checkbox' && i.checked && !i.closest('#g-cond'); })
+  const items = [...document.querySelectorAll('.panel label')].filter(l => { const i = l.querySelector('input'); return i && i.type === 'checkbox' && i.checked && !i.closest('#g-cond') && i.id !== 'sfwOn'; })
     .map(l => '<span>' + l.innerHTML.replace(/<input[^>]*>/, '') + '</span>').join('');
   const sl = document.getElementById('slate');
   sl.innerHTML = `<div class="st"><b>Cabbage Tree Bay</b> · Underwater map by Marco Bordieri · app.viz.net.au/ctb-map · printed ${new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
