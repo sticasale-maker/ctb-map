@@ -49,6 +49,9 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
  <h2>Background</h2>
  <label><input type="radio" name="bg" value="illus" checked> Illustrated</label>
  <label><input type="radio" name="bg" value="aerial"> NSW aerial photo</label>
+ <h2>Style</h2>
+ <label><input type="radio" name="sty" value="nat" checked> Natural</label>
+ <label><input type="radio" name="sty" value="uw"> Underwater (darker = deeper)</label>
  <h2>Seabed</h2><div id="g-seabed"></div>
  <h2>Survey Dec 2026</h2><div id="g-survey"></div>
  <h2>Habitats</h2><div id="g-hab"></div><div id="hablegend" class="hleg" style="display:none"></div>
@@ -69,6 +72,11 @@ const illus=T('painted',{attribution:'Illustration from imagery © Spatial Servi
 const tex={seabed:T('seabed'),deepreef:T('deepreef'),kelp:T('kelp'),shore:T('shore'),fringe:T('fringe'),boulders:T('boulders'),seagrass:T('seagrass')};
 let bg=illus.addTo(map);
 document.querySelectorAll('input[name=bg]').forEach(r=>r.onchange=()=>{map.removeLayer(bg);bg=(r.value==='aerial'?aerial:illus).addTo(map);bg.bringToBack();});
+// owner 18 Dec 2026: Underwater style = a depth tint over the seabed (2018 depths), under the lines and labels
+map.createPane('uw').style.zIndex=350;map.getPane('uw').style.pointerEvents='none';
+const uw=T('uwtint',{pane:'uw'});
+const setSty=v=>{if(v==='uw')uw.addTo(map);else map.removeLayer(uw);try{localStorage.ctbSty=v}catch(e){}};
+document.querySelectorAll('input[name=sty]').forEach(r=>{r.onchange=()=>setSty(r.value);try{if(localStorage.ctbSty===r.value){r.checked=true;setSty(r.value)}}catch(e){}});
 function add(group,name,layer,sw,on=true){
   const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=on;
   i.onchange=()=>i.checked?layer.addTo(map):map.removeLayer(layer);
