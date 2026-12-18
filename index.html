@@ -169,7 +169,7 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   const old=L.layerGroup(pf('olddepths').features.map(f=>{const [lo,la]=f.geometry.coordinates;
     return L.marker([la,lo],{icon:L.divIcon({className:'dep old',html:f.properties.name,iconSize:[40,14],iconAnchor:[20,7]})})}));
   // owner 17 Dec 2026: depth contours from the NSW 2018 marine LiDAR (SEED), shifted to chart datum
-  // owner 19 Dec 2026: smoother lines, every 1, 2 or 5 m, and four line styles; remembered on this device
+  // owner 19 Dec 2026: smoother lines, every 1, 2, 3 or 5 m, and four line styles; remembered on this device
   const CTS={blue:{c:'#1b4f8a'},dash:{c:'#1b4f8a',d:'7 5'},dot:{c:'#0b2233',d:'1 5',w:.6},white:{c:'#ffffff',o:.9}};
   let ctStep=2,ctSty='blue';try{ctStep=+localStorage.ctbCtStep||2;ctSty=CTS[localStorage.ctbCtSty]?localStorage.ctbCtSty:'blue'}catch(e){}
   const ctg=L.layerGroup();
@@ -202,7 +202,7 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   });
   add('lines','Depth contours (NSW 2018 survey)',ctg,'#1b4f8a',false);
   {const o=document.createElement('div');o.className='ctopt';o.style.display='none';
-   o.innerHTML='Every <select id="ctStep"><option value="1">1 m</option><option value="2">2 m</option><option value="5">5 m</option></select> '+
+   o.innerHTML='Every <select id="ctStep"><option value="1">1 m</option><option value="2">2 m</option><option value="3">3 m</option><option value="5">5 m</option></select> '+
     '<select id="ctSty"><option value="blue">Blue</option><option value="dash">Blue dashed</option><option value="dot">Dark dotted</option><option value="white">White</option></select>';
    document.getElementById('g-lines').append(o);
    const a=o.querySelector('#ctStep'),b=o.querySelector('#ctSty');a.value=ctStep;b.value=ctSty;
