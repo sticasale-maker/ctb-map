@@ -99,13 +99,16 @@
     { id: 'shellyN', name: 'Shelly Beach: north end of the sand',                x: 3341, y: 2999 },
     { id: 'shellyS', name: 'Shelly Beach: south end of the sand',                x: 3320, y: 3375 },
     { id: 'poolNW',  name: 'Fairy Bower pool: west end of the seaward wall',      x: 1690, y: 3345 },
-    { id: 'poolE',   name: 'Fairy Bower pool: east corner',                      x: 1825, y: 3392 },
-    { id: 'poolSW',  name: 'Fairy Bower pool: south-west corner',                x: 1668, y: 3440 },
     // west shore, for photos taken from Shelly Beach looking west / north-west
     { id: 'bowerN',  name: 'Bower point: northern tip of the rocks',             x: 515,  y: 2135 },
     { id: 'bowerE',  name: 'Bower point: rounded east corner of the rocks',      x: 638,  y: 2254 },
-    { id: 'shoreTurn', name: 'Marine Parade: rock point where the shore turns east (north of the pool)', x: 1082, y: 3145 },
-    { id: 'kiosk',   name: 'Marine Parade: small pale-yellow roof beside the walkway (approx.)', x: 966, y: 3050 }
+    { id: 'kiosk',   name: 'Marine Parade: small pale-yellow roof beside the walkway (approx.)', x: 966, y: 3050 },
+    // pool east and south-west corners and the shore turn dropped 18 Dec 2026: 4-8 deg off in the owner's 48-photo test
+    // tall buildings for photos from Shelly looking west (owner's calibration photos, 18 Dec 2026). Positions from
+    // OpenStreetMap building centres; towerNS lies off the map picture, which the geometry does not mind
+    { id: 'towerCream', name: 'Bower Street: tall cream apartment tower', x: 558, y: 2860 },
+    { id: 'towerRed',   name: 'Bower Street: dark red-brick apartment tower', x: 324, y: 2604 },
+    { id: 'towerNS',    name: 'Manly Beach: tallest slim tower on North Steyne (about 1 km)', x: -2218, y: -644 }
   ].map(function (l) { return { id: l.id, name: l.name, X: l.x / M, Y: l.y / M }; });
   // Map <-> GPS. Fitted 14 Dec 2026 from OpenStreetMap (c) contributors: the Fairy Bower Rock Pool
   // outline on the pool; Marine Parade, the Shelly Beach outline and the coastline then line up
@@ -756,7 +759,8 @@
     return best;
   }
   var PLACES = [{ s: 0, name: 'the Bower end of Marine Parade' }].concat(['kiosk', 'shoreTurn', 'poolNW', 'shellyS', 'shellyN'].map(function (id) {
-    var l = LANDMARKS.filter(function (x) { return x.id === id; })[0];
+    // shoreTurn is no longer a landmark (4-8 deg off in the 18 Dec photo test) but still names a spot on the walk
+    var l = id === 'shoreTurn' ? { X: 1082 / M, Y: 3145 / M } : LANDMARKS.filter(function (x) { return x.id === id; })[0];
     return { s: snapToWalk(l.X, l.Y).s, name: { kiosk: 'the kiosk on Marine Parade', shoreTurn: 'where the shore turns east', poolNW: 'the Fairy Bower pool', shellyS: 'the south end of Shelly Beach', shellyN: 'the north end of Shelly Beach' }[id] };
   }));
   function placeName(s) {
