@@ -82,7 +82,7 @@
   <div class="opts" id="pickerOpts"></div>
   <div class="row"><button id="pickerCancel">Cancel</button></div>
 </div>
-<script src="solver.js?v=6"></script>
+<script src="solver.js?v=7"></script>
 <script>
 (function () {
   'use strict';
@@ -564,7 +564,7 @@
     var r = mapView; r.s = Math.min(r.cw / 1700, r.ch / 900); r.ox = r.cw / 2 - 1250 * r.s; r.oy = r.ch / 2 - 1380 * r.s; r.render();
     buildSeagrassMask();
   };
-  mapImg.src = 'ctb-map.jpg';
+  mapImg.src = 'ctb-map-2026.jpg';   // owner 18 Dec 2026: the live map's look (build/spy_map.py), same frame as the old ctb-map.jpg
 
   // Default seagrass: the Dec 2026 video survey outline, the same one the live map and boat.html use
   // (seagrass-2026.json, every cover band from 10%). Rasterised to the map grid; a loaded KML still replaces it.
