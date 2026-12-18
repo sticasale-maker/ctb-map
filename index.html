@@ -40,6 +40,8 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
 .dep{background:none;border:0;box-shadow:none;font-size:11px;font-weight:700;color:#05324a;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;padding:0}
 .dep.old{color:#5a2a6a}
 .dep.ctl{color:#1b4f8a;font-size:10px;font-weight:700;text-align:center;text-shadow:0 0 2px #fff,0 0 2px #fff}
+.dep.ctl.wh{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000}
+.panel .ctopt{margin:0 0 4px 24px;font-size:12px;color:#456}.panel .ctopt select{font-size:12px;padding:1px 2px}
 .leaflet-tooltip.lbl:before,.leaflet-tooltip.dep:before{display:none}
 @media(max-width:600px){.panel{display:none;top:52px;right:8px;left:8px;width:auto}.panel.open{display:block}#tog{display:block}}
 .mbtn{background:#fff;border:0;border-radius:6px;padding:6px 10px;font-weight:700;color:#0d2b3a;box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer}
@@ -166,10 +168,18 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   add('survey','Depths measured Dec 2026',dep,'#05324a',false);
   const old=L.layerGroup(pf('olddepths').features.map(f=>{const [lo,la]=f.geometry.coordinates;
     return L.marker([la,lo],{icon:L.divIcon({className:'dep old',html:f.properties.name,iconSize:[40,14],iconAnchor:[20,7]})})}));
-  // owner 17 Dec 2026: depth contours every 2 m from the NSW 2018 marine LiDAR (SEED), shifted to chart datum
-  const ctl=L.geoJSON(CT,{style:f=>({color:'#1b4f8a',weight:f.properties.depth%10?1:2,opacity:.75}),interactive:false});
-  const ctlab=L.layerGroup(CT.features.filter(f=>f.geometry.coordinates.length>25).map(f=>{const c=f.geometry.coordinates[Math.floor(f.geometry.coordinates.length/2)];
-    return L.marker([c[1],c[0]],{icon:L.divIcon({className:'dep ctl',html:f.properties.depth+' m',iconSize:[34,14],iconAnchor:[17,7]}),interactive:false})}));
+  // owner 17 Dec 2026: depth contours from the NSW 2018 marine LiDAR (SEED), shifted to chart datum
+  // owner 19 Dec 2026: smoother lines, every 1, 2 or 5 m, and four line styles; remembered on this device
+  const CTS={blue:{c:'#1b4f8a'},dash:{c:'#1b4f8a',d:'7 5'},dot:{c:'#0b2233',d:'1 5',w:.6},white:{c:'#ffffff',o:.9}};
+  let ctStep=2,ctSty='blue';try{ctStep=+localStorage.ctbCtStep||2;ctSty=CTS[localStorage.ctbCtSty]?localStorage.ctbCtSty:'blue'}catch(e){}
+  const ctg=L.layerGroup();
+  const ctDraw=()=>{ctg.clearLayers();const st=CTS[ctSty],F=CT.features.filter(f=>f.properties.depth%ctStep===0);
+    ctg.addLayer(L.geoJSON({type:'FeatureCollection',features:F},{interactive:false,style:f=>({color:st.c,opacity:st.o||.75,dashArray:st.d||null,lineCap:st.d?'round':'butt',
+      weight:(f.properties.depth%10?1:2)+(st.w||0)})}));
+    F.filter(f=>f.geometry.coordinates.length>60).forEach(f=>{const c=f.geometry.coordinates[Math.floor(f.geometry.coordinates.length/2)];
+      ctg.addLayer(L.marker([c[1],c[0]],{icon:L.divIcon({className:'dep ctl'+(ctSty==='white'?' wh':''),html:f.properties.depth+' m',iconSize:[34,14],iconAnchor:[17,7]}),interactive:false}))});
+    try{localStorage.ctbCtStep=ctStep;localStorage.ctbCtSty=ctSty}catch(e){}};
+  ctDraw();
   // owner 18 Dec 2026: habitats in the reserve's own classes (NSW DPIRD subtidal habitat pages), from our layers and the 2018 depths
   fetch('data/habitats.geojson?v='+TV).then(r=>r.json()).then(HB=>{
     const DP='https://www.dpird.nsw.gov.au/fishing/marine-protected-areas/aquatic-reserves/cabbage-tree-bay-aquatic-reserve/habitats-of-the-subtidal-zone/';
@@ -190,7 +200,14 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
     add('hab','Habitat map (NSW DPIRD classes)',hab,'#7a4e14',false);
     const lg=document.getElementById('hablegend');hab.on('add',()=>lg.style.display='block');hab.on('remove',()=>lg.style.display='none');
   });
-  add('lines','Depth contours, every 2 m (NSW 2018 survey)',L.layerGroup([ctl,ctlab]),'#1b4f8a',false);
+  add('lines','Depth contours (NSW 2018 survey)',ctg,'#1b4f8a',false);
+  {const o=document.createElement('div');o.className='ctopt';o.style.display='none';
+   o.innerHTML='Every <select id="ctStep"><option value="1">1 m</option><option value="2">2 m</option><option value="5">5 m</option></select> '+
+    '<select id="ctSty"><option value="blue">Blue</option><option value="dash">Blue dashed</option><option value="dot">Dark dotted</option><option value="white">White</option></select>';
+   document.getElementById('g-lines').append(o);
+   const a=o.querySelector('#ctStep'),b=o.querySelector('#ctSty');a.value=ctStep;b.value=ctSty;
+   a.onchange=()=>{ctStep=+a.value;ctDraw()};b.onchange=()=>{ctSty=b.value;ctDraw()};
+   ctg.on('add',()=>o.style.display='block');ctg.on('remove',()=>o.style.display='none');}
   add('lines','Depths from earlier surveys',old,'#5a2a6a',false);
   add('lines','Aquatic reserve boundary',L.geoJSON(zf('reserve'),{style:{color:'#ee008c',weight:3,dashArray:'8 8'},onEachFeature:(f,l)=>l.bindPopup(()=>RULES,{maxWidth:280})}),'#ee008c',false);
   add('lines','8 m line, low and high tide (earlier)',L.geoJSON(zf('line8'),{style:{color:'#2e3191',weight:2,dashArray:'5 6'}}),'#2e3191',false);
