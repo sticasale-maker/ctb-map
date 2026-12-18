@@ -3,7 +3,8 @@
 // A photo tap is only its horizontal pixel position u (0 = left edge).
 (function (root) {
   'use strict';
-  var PX_PER_M = 5.66; // CTB@2x.png: 1:1000 scale bar spans 566 px per 100 m
+  var PX_PER_M = 5.66;
+  var PRIOR_PX = 25; // px of landmark miss that one sigma of camera-position error costs // CTB@2x.png: 1:1000 scale bar spans 566 px per 100 m
 
   function wrap(a) {
     while (a > Math.PI) a -= 2 * Math.PI;
@@ -133,7 +134,10 @@
   function fitWithPos(pairs, W, opts) {
     var half = W / 2, fixed = opts.fixedF > 0, need = fixed ? 1 : 2;
     if (pairs.length < need) return { error: 'Need at least ' + need + ' landmark' + (need > 1 ? 's' : '') + (fixed ? '' : ' (or 1 with a known zoom)') + '.' };
-    var prior = { x: opts.pos.x, y: opts.pos.y, sigma: opts.pos.sigma, w: 2.5 * W / 1600 };
+    // 18 Dec 2026: the prior was soft (2.5 px per sigma) and, with the zoom unknown, the fit slid the camera
+    // 100-230 m back along the view (further back + more zoom fits the same landmarks) on 5 of the owner's
+    // 25 test photos. Now 1 sigma off costs as much as a 25 px landmark miss, so a tap or GPS fix holds.
+    var prior = { x: opts.pos.x, y: opts.pos.y, sigma: opts.pos.sigma, w: PRIOR_PX * W / 1600 };
     var f0 = fixed ? opts.fixedF : W * 1.2, best = null;
     // a few starting zooms, since with 2 landmarks heading and f trade off
     (fixed ? [f0] : [W * 0.4, W * 0.8, W * 1.2, W * 2, W * 3.5, W * 6]).forEach(function (fs) {
@@ -168,7 +172,7 @@
         return { u: pr.u + gauss() * sigmaPx, X: pr.X + gauss() * sigmaM, Y: pr.Y + gauss() * sigmaM };
       });
       // a GPS fix is off by one unknown offset per photo: sample it
-      var prior = sol.pos ? { x: sol.pos.x + gauss() * sol.pos.sigma, y: sol.pos.y + gauss() * sol.pos.sigma, sigma: sol.pos.sigma, w: 2.5 * sol.W / 1600 } : null;
+      var prior = sol.pos ? { x: sol.pos.x + gauss() * sol.pos.sigma, y: sol.pos.y + gauss() * sol.pos.sigma, sigma: sol.pos.sigma, w: PRIOR_PX * sol.W / 1600 } : null;
       var s = lm(sol.p, pp, half, free, 40, prior);
       var f = Math.exp(s.p[3]);
       var ub = uBoat + gauss() * sigmaPx;
