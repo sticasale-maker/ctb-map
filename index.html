@@ -231,7 +231,7 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   add('lines','Pocillopora transect and pins',L.layerGroup([pdet,L.geoJSON(zf('pocillopora'),{style:{color:'#ed1c24',weight:3}}),...pf('pocillopora').features.map(pin)]),'#ff66aa',false);
   // owner 17 Dec 2026: Motorbike 1 (the only intact frame) drawn as an overgrown frame; 3.5 m wide when zoomed in, never under 64 px
   const bikeIco=()=>{const z=map.getZoom(),mpp=156543.03*Math.cos(-33.799*Math.PI/180)/2**z,w=Math.max(64,Math.round(3.5/mpp)),h=Math.round(w*130/220);
-    return L.divIcon({className:'bike',iconSize:[w,h],iconAnchor:[w/2,h*0.85],html:`<img src="img/motorbike.svg?v=${TV}w" width="${w}" height="${h}" alt="">`})};
+    return L.divIcon({className:'bike',iconSize:[w,h],iconAnchor:[w/2,h*0.85],html:`<img src="img/motorbike.svg?v=${TV}w2" width="${w}" height="${h}" alt="">`})};
   const bikes=[];map.on('zoomend',()=>bikes.forEach(m=>m.setIcon(bikeIco())));
   const MINIS=new Set(['The Big Cube','Stargazer Rock','The Big Dick','The Dragon Tooth']);
   // owner 19 Dec 2026: an object's story (and picture, stories/pictures.json) sits in its own popup, not in a separate (i)

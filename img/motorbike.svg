@@ -20,19 +20,19 @@
   <!-- wheels, overgrown rims and a few spokes, sunk in the sand -->
   <g filter="url(#halo)" clip-path="url(#sunk)">
     <g filter="url(#rough)" stroke="url(#enc)" fill="none" stroke-linecap="round">
-      <circle cx="34" cy="92" r="20" stroke-width="7"/>
-      <circle cx="34" cy="92" r="12" stroke-width="2.5" opacity="0.8"/>
-      <path d="M34 92 L34 72 M34 92 L52 82 M34 92 L16 82 M34 92 L49 106 M34 92 L19 106" stroke-width="2" opacity="0.75"/>
-      <circle cx="188" cy="93" r="19" stroke-width="7"/>
-      <circle cx="188" cy="93" r="11" stroke-width="2.5" opacity="0.8"/>
-      <path d="M188 93 L188 74 M188 93 L205 84 M188 93 L171 84 M188 93 L202 106 M188 93 L174 106" stroke-width="2" opacity="0.75"/>
+      <circle cx="32" cy="86" r="27" stroke-width="7"/>
+      <circle cx="32" cy="86" r="17" stroke-width="2.5" opacity="0.8"/>
+      <path d="M32 86 L32 59 M32 86 L56 73 M32 86 L8 73 M32 86 L53 103 M32 86 L11 103" stroke-width="2" opacity="0.75"/>
+      <circle cx="186" cy="86" r="27" stroke-width="7"/>
+      <circle cx="186" cy="86" r="17" stroke-width="2.5" opacity="0.8"/>
+      <path d="M186 86 L186 59 M186 86 L210 73 M186 86 L162 73 M186 86 L207 103 M186 86 L165 103" stroke-width="2" opacity="0.75"/>
     </g>
   </g>
   <g filter="url(#halo)">
     <g filter="url(#rough)" stroke="url(#enc)" stroke-linecap="round" stroke-linejoin="round" fill="none">
       <!-- fork, raked forward, front axle stub in the sand -->
-      <path d="M163 30 L186 92" stroke-width="9"/>
-      <path d="M171 27 L192 90" stroke-width="7"/>
+      <path d="M163 30 L184 86" stroke-width="9"/>
+      <path d="M171 27 L190 84" stroke-width="7"/>
       <!-- steering head -->
       <path d="M160 22 L172 50" stroke-width="13"/>
       <!-- top tube sloping back to the seat rails -->
@@ -43,11 +43,11 @@
       <!-- down tube and cradle under the engine -->
       <path d="M166 44 L138 96 L92 100 L84 84" stroke-width="9"/>
       <!-- swingarm to the rear axle, sunk in the sand -->
-      <path d="M84 84 L34 92" stroke-width="9"/>
-      <path d="M84 90 L36 98" stroke-width="6"/>
+      <path d="M84 84 L32 86" stroke-width="9"/>
+      <path d="M84 90 L34 92" stroke-width="6"/>
     </g>
     <!-- axle stubs -->
-    <circle cx="34" cy="92" r="6" fill="#3a2a2e"/><circle cx="188" cy="93" r="5.5" fill="#3a2a2e"/>
+    <circle cx="32" cy="86" r="6.5" fill="#3a2a2e"/><circle cx="186" cy="86" r="6.5" fill="#3a2a2e"/>
   </g>
   <!-- purple coralline and red turf blotches -->
   <g fill="#a2628c" opacity="0.8">
