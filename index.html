@@ -237,11 +237,14 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   // owner 19 Dec 2026: an object's story (and picture, stories/pictures.json) sits in its own popup, not in a separate (i)
   const OSTORY={'Motorbike 2':{id:'motorbike-2',t:'A motorbike frame and wheel on the sand, grown over with weed. In recent years the swell has broken it into scattered pieces, so it is harder to recognise now.',src:'Local knowledge, Marco Bordieri'},
     'Motorbike 3 (20 m NE of pipes)':{id:'motorbike-3',t:'Little remains of the oldest motorbike in the bay: a mass of metal under the sand, with kelp growing on top of it.',src:'Local knowledge, Marco Bordieri'}};
+  // owner 19 Dec 2026: the acoustic receivers; who runs them today is not confirmed, so the text says so
+  const RSTORY={t:'A listening station on the seabed. Fish and sharks fitted with a coded tag give off a ping, and the receiver logs which animal passed and when, within about 200 m. Macquarie University used receivers here to follow spotted wobbegong sharks, including captive-bred ones released in the reserve: the adults stayed for up to three years, the young ones left within a year, and wild wobbegongs came mostly in summer. Who runs these receivers today has not been confirmed.',
+    url:'https://www.frontiersin.org/articles/10.3389/fmars.2015.00018/full',lt:'Read the research',src:'Lee et al., Frontiers in Marine Science 2015 (Macquarie University)'};
   const pt=(k,c,shape)=>L.layerGroup(pf(k).features.map(f=>{const p=f.properties,bike=k==='objects'&&p.name==='Motorbike 1',   // owner 19 Dec 2026: the drawing stays (the photo miniature was unclear), now with wheels
     m=L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:bike?bikeIco():ico(c,shape==='x'?16:12,shape)});if(bike)bikes.push(m);
      const ml=k==='objects'&&MINIS.has(p.name);   // owner 18 Dec 2026: objects with a photo miniature: label left, picture right
      m.bindTooltip(dn(p.name),{permanent:k==='objects',direction:ml?'left':'right',className:'lbl',offset:bike?[14,-6]:ml?[-8,0]:[8,0]});
-     const st=k==='objects'&&OSTORY[p.name],popF=pic=>`<b>${p.name}</b>${st?'<br>'+(pic||'')+st.t+'<br><small>'+st.src+'</small>':''}${p.depth?'<br>Depth '+p.depth:''}${p.note?'<br>'+p.note:''}${p.link?`<br><a href="${p.link.url}" target="_blank" rel="noopener" style="font-weight:600">${p.link.text} &rarr;</a><br><small>${p.link.src}</small>`:''}<br><small>${(([lo,la])=>`${Math.abs(la).toFixed(5)}° S, ${lo.toFixed(5)}° E`)(f.geometry.coordinates)}</small><br><small>${p.src==='GPS'?'GPS position (viz.net.au)':p.src==='video'?'Position from the 15 Dec 2026 survey video':p.src==='aerial'?'Position from a July 2026 aerial photo':'Position from the hand-drawn map'}</small>`,pop=popF();m.bindPopup(pop.split(p.name).join(dn(p.name)),st?{maxWidth:260}:{});if(st)storyPic(st.id,p.name,pic=>m.setPopupContent(popF(pic)));if(SFWN[p.name])sfwM.push([m,p.name,pop]);return m}));
+     const st=(k==='objects'&&OSTORY[p.name])||(k==='receivers'&&RSTORY),popF=pic=>`<b>${p.name}</b>${st?'<br>'+(pic||'')+st.t+'<br>'+(st.url?`<a href="${st.url}" target="_blank" rel="noopener" style="font-weight:600">${st.lt} &rarr;</a><br>`:'')+'<small>'+st.src+'</small>':''}${p.depth?'<br>Depth '+p.depth:''}${p.note?'<br>'+p.note:''}${p.link?`<br><a href="${p.link.url}" target="_blank" rel="noopener" style="font-weight:600">${p.link.text} &rarr;</a><br><small>${p.link.src}</small>`:''}<br><small>${(([lo,la])=>`${Math.abs(la).toFixed(5)}° S, ${lo.toFixed(5)}° E`)(f.geometry.coordinates)}</small><br><small>${p.src==='GPS'?'GPS position (viz.net.au)':p.src==='video'?'Position from the 15 Dec 2026 survey video':p.src==='aerial'?'Position from a July 2026 aerial photo':'Position from the hand-drawn map'}</small>`,pop=popF();m.bindPopup(pop.split(p.name).join(dn(p.name)),st?{maxWidth:260}:{});if(st&&st.id)storyPic(st.id,p.name,pic=>m.setPopupContent(popF(pic)));if(SFWN[p.name])sfwM.push([m,p.name,pop]);return m}));
   add('points','Objects and wrecks',pt('objects','#ffd400','x'),'#ffd400');
   // owner 18 Dec 2026: photo miniatures beside objects; per-object side (ur/r/dr) so they clear their neighbours when zoomed out, cut from the owner's viz.net.au dive-site photos (build/cutmini.py)
   {const MINI={'The Big Cube':['img/minis/bigcube.webp',0.84,'r'],'Stargazer Rock':['img/minis/stargazer.webp',0.55,'dr'],'The Big Dick':['img/minis/bigdick.webp',0.42,'ur'],'The Dragon Tooth':['img/minis/dragontooth.webp',1.47,'ur']},mg=L.layerGroup();
@@ -383,6 +386,10 @@ map.on('click',e=>{
     { ll: [-33.800892, 151.297803], k: '&#x260E;', c: '#c62828', n: 'Emergency phone', t: 'Shelly Beach. Call 000 in an emergency.' },
     { ll: [-33.800813, 151.294551], k: '&#x260E;', c: '#c62828', n: 'Emergency phone', t: 'Fairy Bower. Call 000 in an emergency.', dy: 22 },   // sits under the Fairy Bower entry badge
   ];
+  // owner 19 Dec 2026: signpost in the lower right corner to Blue Fish Point (OpenStreetMap node 913265124), arrow at its true bearing
+  const BFP = L.marker([-33.800880, 151.300660], { icon: L.divIcon({ className: '', iconSize: null, iconAnchor: [0, 0],
+    html: `<div class="badge" style="background:#0b6e8f;transform:translate(-100%,-100%);white-space:nowrap">Blue Fish Point 0.9 km <span style="display:inline-block;transform:rotate(141deg)">&uarr;</span></div>` }) })
+    .bindPopup('<b>Blue Fish Point</b><br>On North Head, about 0.9 km from this corner of the map in a straight line, bearing 141&deg; (south-east).<br><small>Position: OpenStreetMap contributors</small>');
   const ways = L.layerGroup(WAYS.map(w => L.marker(w.ll, { icon: badge((w.edge ? '' : '&#x2195;<span class="nm"> ') + w.n + (w.edge ? '' : '</span>'), '#0b6e8f') })
     .bindPopup(`<b>${w.n.replace('&larr; ', '')}</b><br>${w.t}${w.edge ? '' : OSM}`)));
   const safe = L.layerGroup(SAFE.map(s => L.marker(s.ll, { icon: badge(s.k, s.c, s.dx || 0, s.dy || 0) }).bindPopup(`<b>${s.n}</b><br>${s.t}${OSM}`)));
@@ -390,6 +397,9 @@ map.on('click',e=>{
   const INFO = [
     { id: 'fairy-bower', ll: [-33.80071, 151.29402], n: 'Fairy Bower beach', t: 'There used to be a sandy beach here, below Bower Lane. Read how it disappeared.',
       url: 'https://www.dailytelegraph.com.au/newslocal/manly-daily/fairy-bower-the-beach-that-disappeared-before-our-eyes/news-story/2979245769514a6f9ec84ee69968ea02', src: 'Manly Daily, 21 Jan 2022' },
+    // owner 19 Dec 2026: rock pool, facts from Northern Beaches Council pages (no heritage or pool-storm claims: unverified)
+    { id: 'rock-pool', ll: [-33.80062, 151.29446], n: 'Fairy Bower rock pool', t: 'A small triangular sea pool, about 20 m across, built by local residents in 1929. It has long been a sheltered spot for children and learners who would rather not swim in the surf. Beside it, the bronze Sea Nymphs (<i>Oceanides</i>, by Helen Leete) replaced the original ceramic sculpture after the June 2016 storms.',
+      url: 'https://www.northernbeaches.nsw.gov.au/things-to-do/recreation-area/fairy-bower-rockpool', lt: 'Read more', src: 'Northern Beaches Council' },
     // owner 19 Dec 2026: the name is from the cormorants' droppings; local knowledge, no outside source
     { id: 'poo-rock', ll: [-33.80056, 151.29650], n: 'Poo Rock', t: 'Named by the locals for what the birds leave on it. Cormorants rest on the rock between dives, and the white streaks show they have been there.',
       src: 'Local knowledge, Marco Bordieri' },
@@ -409,6 +419,7 @@ map.on('click',e=>{
   const info = L.layerGroup(infoM);
   add('safety', 'Stories and history', info, '#1565c0');
   const zc = () => map.getContainer().classList.toggle('zlow', map.getZoom() < 17.5); map.on('zoomend', zc); zc();
+  ways.addLayer(BFP);
   add('safety', 'Ways in and out', ways, '#0b6e8f');
   add('safety', 'Defibrillator and emergency phones', safe, '#c62828');
   { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.id = 'sfwOn'; i.checked = SFW;
