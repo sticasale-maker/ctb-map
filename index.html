@@ -381,12 +381,15 @@ map.on('click',e=>{
     // owner 19 Dec 2026: the name is from the cormorants' droppings; local knowledge, no outside source
     { id: 'poo-rock', ll: [-33.80056, 151.29650], n: 'Poo Rock', t: 'Named by the locals for what the birds leave on it. Cormorants rest on the rock between dives, and the white streaks show they have been there.',
       src: 'Local knowledge, Marco Bordieri' },
+    // owner 19 Dec 2026: his name for the spot; why things gather there is from seabed-litter research, not measured here
+    { id: 'goggles-graveyard', ll: [-33.79694, 151.29542], n: 'Goggles Graveyard', t: 'Whatever is slightly heavier than water ends up here: goggles, fins, snorkels, plastic, fabric. Studies of seabed litter find that sinking objects are pushed along the bottom by currents and waves, and settle where the water slows down: in hollows, behind ledges, at the edge of reef or weed. Which of those is at work here has not been measured.',
+      url: 'https://phys.org/news/2021-01-seafloor-macrolitter.html', lt: 'Read the research', src: 'Name: Marco Bordieri. Research: seafloor litter study, Ifremer 2021' },
   ];
   // owner 19 Dec 2026: a picture per bubble that the owner adds on github.com without code (stories/README.md):
   // the file in stories/, caption and credit in stories/pictures.json; the credit also joins the map's Credits
   const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const infoM = INFO.map(o => L.marker(o.ll, { icon: L.divIcon({ className: '', iconSize: [22, 22], html: '<div class="infoi">i</div>' }) }));
-  const infoPop = (o, pic) => `<b>${o.n}</b><br>${pic || ''}${o.t}<br>${o.url ? `<a href="${o.url}" target="_blank" rel="noopener" style="font-weight:600">Read the story &rarr;</a><br>` : ''}<small>${o.src}</small>`;
+  const infoPop = (o, pic) => `<b>${o.n}</b><br>${pic || ''}${o.t}<br>${o.url ? `<a href="${o.url}" target="_blank" rel="noopener" style="font-weight:600">${o.lt || 'Read the story'} &rarr;</a><br>` : ''}<small>${o.src}</small>`;
   INFO.forEach((o, i) => infoM[i].bindPopup(infoPop(o), { maxWidth: 260 }));
   fetch('stories/pictures.json?v=' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : {}).then(PJ => INFO.forEach((o, i) => {
     const p = PJ[o.id]; if (!p || !p.file) return; const src = 'stories/' + encodeURIComponent(p.file);
