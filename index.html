@@ -40,6 +40,7 @@ html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,R
 .dep{background:none;border:0;box-shadow:none;font-size:11px;font-weight:700;color:#05324a;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;padding:0}
 .dep.old{color:#5a2a6a}
 .dep.ctl{color:#1b4f8a;font-size:10px;font-weight:700;text-align:center;text-shadow:0 0 2px #fff,0 0 2px #fff}
+.storypic{display:block;width:240px;max-width:100%;height:auto;border-radius:6px;margin:6px 0 3px}.storycap{font-size:11px;color:#556;margin-bottom:6px}
 .dep.ctl.wh{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000}
 .panel .ctopt{margin:0 0 4px 24px;font-size:12px;color:#456}.panel .ctopt select{font-size:12px;padding:1px 2px}
 .leaflet-tooltip.lbl:before,.leaflet-tooltip.dep:before{display:none}
@@ -375,11 +376,25 @@ map.on('click',e=>{
   const safe = L.layerGroup(SAFE.map(s => L.marker(s.ll, { icon: badge(s.k, s.c, s.dx || 0, s.dy || 0) }).bindPopup(`<b>${s.n}</b><br>${s.t}${OSM}`)));
   // owner 18 Dec 2026: an (i) where there is a story to read
   const INFO = [
-    { ll: [-33.80071, 151.29402], n: 'Fairy Bower beach', t: 'There used to be a sandy beach here, below Bower Lane. Read how it disappeared.',
+    { id: 'fairy-bower', ll: [-33.80071, 151.29402], n: 'Fairy Bower beach', t: 'There used to be a sandy beach here, below Bower Lane. Read how it disappeared.',
       url: 'https://www.dailytelegraph.com.au/newslocal/manly-daily/fairy-bower-the-beach-that-disappeared-before-our-eyes/news-story/2979245769514a6f9ec84ee69968ea02', src: 'Manly Daily, 21 Jan 2022' },
   ];
-  const info = L.layerGroup(INFO.map(o => L.marker(o.ll, { icon: L.divIcon({ className: '', iconSize: [22, 22], html: '<div class="infoi">i</div>' }) })
-    .bindPopup(`<b>${o.n}</b><br>${o.t}<br><a href="${o.url}" target="_blank" rel="noopener" style="font-weight:600">Read the story &rarr;</a><br><small>${o.src}</small>`)));
+  // owner 19 Dec 2026: a picture per bubble that the owner adds on github.com without code (stories/README.md):
+  // the file in stories/, caption and credit in stories/pictures.json; the credit also joins the map's Credits
+  const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const infoM = INFO.map(o => L.marker(o.ll, { icon: L.divIcon({ className: '', iconSize: [22, 22], html: '<div class="infoi">i</div>' }) }));
+  const infoPop = (o, pic) => `<b>${o.n}</b><br>${pic || ''}${o.t}<br><a href="${o.url}" target="_blank" rel="noopener" style="font-weight:600">Read the story &rarr;</a><br><small>${o.src}</small>`;
+  INFO.forEach((o, i) => infoM[i].bindPopup(infoPop(o), { maxWidth: 260 }));
+  fetch('stories/pictures.json?v=' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : {}).then(PJ => INFO.forEach((o, i) => {
+    const p = PJ[o.id]; if (!p || !p.file) return; const src = 'stories/' + encodeURIComponent(p.file);
+    const im = new Image(); im.onload = () => {
+      const pic = `<a href="${src}" target="_blank" rel="noopener"><img class="storypic" src="${src}" alt="${esc(p.caption || o.n)}"></a>` +
+        (p.caption || p.credit ? `<div class="storycap">${esc(p.caption)}${p.caption && p.credit ? ' · ' : ''}${p.credit ? esc(p.credit) : ''}</div>` : '');
+      infoM[i].setPopupContent(infoPop(o, pic));
+      if (p.credit) map.attributionControl.addAttribution(esc(o.n) + ' picture: ' + esc(p.credit));
+    }; im.src = src;
+  })).catch(() => {});
+  const info = L.layerGroup(infoM);
   add('safety', 'Stories and history', info, '#1565c0');
   const zc = () => map.getContainer().classList.toggle('zlow', map.getZoom() < 17.5); map.on('zoomend', zc); zc();
   add('safety', 'Ways in and out', ways, '#0b6e8f');
