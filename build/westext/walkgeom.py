@@ -2,6 +2,9 @@
 # (x 510-795, painted over by the old gold shelf) bridged by a Hermite curve of the same width.
 import numpy as np,cv2
 def walk(h=1078,w=1223):
+    # since walk2 (owner, 20 Dec 2026): walk_band.npy IS the new constant-width walk (walkline.py); nothing to bridge
+    b=np.load('walk_band.npy').astype(np.uint8); return b,np.zeros_like(b),None
+def _walk_old(h=1078,w=1223):
     b=np.load('walk_band.npy')
     def cy(x):
         yy=np.where(b[:,x]>0)[0]; yy=yy[yy>600]; return yy.mean()

@@ -88,7 +88,7 @@ for z in range(16,21):
             out=mos.copy(); out[...,3]=mos[...,3]*(1-fR*ss)
             if Lr in SW:
                 q=PY[Lr][s].shape[0]; tex=PY[Lr][s][np.ix_((Y0*256+np.arange(Hd))%q,(X0*256+np.arange(Wd))%q)]
-                na=(tex[...,3]/255)*(rA if Lr=='shore' else bA)*fR*ss
+                na=(tex[...,3]/255)*(0*rA if Lr=='shore' else bA)*fR*ss   # reef itself is drawn by s17_reef.py (loop + zone, one texture)
                 oa=out[...,3:]/255; a=na[...,None]+oa*(1-na[...,None])
                 out[...,:3]=(tex[...,:3]*na[...,None]+out[...,:3]*oa*(1-na[...,None]))/np.maximum(a,1e-4); out[...,3:]=a*255
         else:
