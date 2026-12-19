@@ -115,7 +115,7 @@ body.slate #slate{display:block;width:281mm;font:11px/1.3 system-ui,sans-serif;c
 <script>
 const map=L.map('map',{zoomSnap:0.25,maxZoom:22,attributionControl:true,maxBoundsViscosity:1}).setView([-33.7983,151.2958],18);
 // owner 18 Dec 2026: the map stays centred: it cannot be dragged off, and the furthest zoom-out shows the whole map, never a small floating frame
-{const MB=L.latLngBounds([[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]]);map.setMaxBounds(MB);
+{const MB=L.latLngBounds([[BOUNDS.all.S,BOUNDS.all.W],[BOUNDS.all.N,BOUNDS.all.E]]);map.setMaxBounds(MB);
  const fitMin=()=>{map.setMinZoom(Math.floor(map.getBoundsZoom(MB)*4)/4)};fitMin();map.on('resize',fitMin);}
 map.attributionControl.setPrefix(false);
 // owner 19 Dec 2026: story pictures the owner adds on github.com (stories/README.md), shared by the blue (i) bubbles and the
@@ -136,15 +136,19 @@ const aerial=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/publi
 
 
 // bump TV on every tile release: Cloudflare and browsers keep tiles 4 h, so the same address shows old tiles (18 Dec 2026)
-const TV='2026-12-18h';
+const TV='2026-12-20x';
 const T=(n,o)=>L.tileLayer('tiles/'+n+'/{z}/{x}/{y}.webp?v='+TV,Object.assign({minZoom:15,maxZoom:22,maxNativeZoom:20,bounds:[[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],errorTileUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='},o||{}));
-const illus=T('painted',{attribution:'Illustration from imagery © Spatial Services NSW and © OpenStreetMap contributors'});
-const tex={seabed:T('seabed'),deepreef:T('deepreef'),kelp:T('kelp'),shore:T('shore'),fringe:T('fringe'),boulders:T('boulders'),seagrass:T('seagrass')};
+// owner 20 Dec 2026: the map reaches west to the South Steyne corner and the ramp: a strip of its own tiles (tiles/west_*, built by
+// build/westext/), drawn above the old tiles so its painted base melts over the old edge (the old painted tiles are black past it)
+const TW=n=>T('west_'+n,{bounds:[[BOUNDS.west.S,BOUNDS.west.W],[BOUNDS.west.N,BOUNDS.west.E]]});
+const grp=(a,b)=>{const g=L.layerGroup([a,b]);g.bringToBack=()=>{b.bringToBack();a.bringToBack();return g};return g};   // old layer at the back, strip above it
+const illus=grp(T('painted',{attribution:'Illustration from imagery © Spatial Services NSW and © OpenStreetMap contributors'}),TW('painted'));
+const tex={seabed:grp(T('seabed'),TW('seabed')),deepreef:T('deepreef'),kelp:T('kelp'),shore:T('shore'),fringe:T('fringe'),boulders:T('boulders'),seagrass:T('seagrass')};
 let bg=illus.addTo(map);
 document.querySelectorAll('input[name=bg]').forEach(r=>r.onchange=()=>{map.removeLayer(bg);bg=(r.value==='aerial'?aerial:illus).addTo(map);bg.bringToBack();});
 // owner 18 Dec 2026: Underwater style = a depth tint over the seabed (2018 depths), under the lines and labels
 map.createPane('uw').style.zIndex=350;map.getPane('uw').style.pointerEvents='none';
-const uw=T('uwtint',{pane:'uw'});
+const uw=L.layerGroup([T('uwtint',{pane:'uw'}),T('west_uwtint',{pane:'uw',bounds:[[BOUNDS.west.S,BOUNDS.west.W],[BOUNDS.west.N,BOUNDS.west.E]]})]);
 const setSty=v=>{if(v==='uw')uw.addTo(map);else map.removeLayer(uw);try{localStorage.ctbSty=v}catch(e){}};
 // Underwater is the default since 18 Dec 2026 (owner); a phone that picked a style keeps it
 let sty0='uw';try{sty0=localStorage.ctbSty||'uw'}catch(e){}
@@ -263,7 +267,7 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   const poo=L.marker([-33.80068914507994,151.2964950946218],{icon:pooIco(),interactive:false,zIndexOffset:-500}).addTo(map);
   map.on('zoomend',()=>poo.setIcon(pooIco()));
   add('points','Place names',L.layerGroup(pf('names').features.map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'',iconSize:[0,0]})}).bindTooltip(f.properties.name,{permanent:true,direction:f.properties.dir||'center',offset:f.properties.off||(f.properties.dir?[-4,0]:[0,0]),className:'lbl area'}))),null);
-  map.fitBounds([[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],{padding:[0,0]});
+  map.fitBounds([[BOUNDS.all.S,BOUNDS.all.W],[BOUNDS.all.N,BOUNDS.all.E]],{padding:[0,0]});
 });
 L.control.scale({imperial:false}).addTo(map);
 // ---- coordinates: live readout + click to drop a pin with copyable coords
@@ -379,7 +383,7 @@ map.on('click',e=>{
     { ll: [-33.800844, 151.293627], n: 'Bower Lane', t: 'Steps from Marine Parade (Bower Lane Ocean Stairs) down to the water.' },
     { ll: [-33.800815, 151.294523], n: 'Fairy Bower', t: 'Steps at Fairy Bower, by the ocean pool and the public toilets. Outdoor showers.' },
     { ll: [-33.80045, 151.2972], n: 'Shelly Beach', t: 'Sand entry. Toilets and showers at the Shelly Beach amenities.' },
-    { ll: [-33.79935, 151.29112], n: '&larr; South Steyne', t: 'South Steyne beach, just west of the map along Marine Parade. Lifeguards at Manly Surf Life Saving Club, and a public defibrillator by the outdoor shower.' + AED, edge: true },
+    { ll: [-33.79922, 151.29035], n: 'South Steyne', t: 'Sand entry at the south end of South Steyne beach, by Manly Surf Life Saving Club and its ramp. Lifeguards at the club, and a public defibrillator by the outdoor shower.' + AED },   // owner 20 Dec 2026: on the map now that it reaches the corner
   ];
   const SAFE = [
     { ll: [-33.800993, 151.29851], k: 'AED', c: '#0a8f3c', n: 'Public defibrillator', t: 'Shelly Beach, at the amenities building.' + AED },
@@ -548,7 +552,7 @@ document.getElementById('slateBtn').onclick = () => {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const ll = map.containerPointToLatLng([x * k + k / 2, y * k + k / 2]);
       let wet = true;
-      const TB = BOUNDS.tex; if (ll.lng < TB.W || ll.lng > TB.E || ll.lat > TB.N || ll.lat < TB.S) wet = false;
+      const TB = BOUNDS.all; if (ll.lng < TB.W || ll.lng > TB.E || ll.lat > TB.N || ll.lat < TB.S) wet = false;
       else if (DG && ll.lng >= DG.W && ll.lng <= DG.E && ll.lat <= DG.N && ll.lat >= DG.S) { const dd = depthAt(ll); wet = dd != null && dd >= 0.3; }
       else wet = false;   // outside the survey grid: not drawn (land, or off the map)
       im.data[(y * w + x) * 4 + 3] = wet ? 255 : 0;
