@@ -118,6 +118,14 @@ const map=L.map('map',{zoomSnap:0.25,maxZoom:22,attributionControl:true,maxBound
 {const MB=L.latLngBounds([[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]]);map.setMaxBounds(MB);
  const fitMin=()=>{map.setMinZoom(Math.floor(map.getBoundsZoom(MB)*4)/4)};fitMin();map.on('resize',fitMin);}
 map.attributionControl.setPrefix(false);
+// owner 19 Dec 2026: story pictures the owner adds on github.com (stories/README.md), shared by the blue (i) bubbles and the
+// object popups: the file in stories/, caption and credit in stories/pictures.json; the credit also joins the map's Credits
+const escH=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const PICS=fetch('stories/pictures.json?v='+Math.floor(Date.now()/6e5)).then(r=>r.ok?r.json():{}).catch(()=>({}));
+const storyPic=(id,name,cb)=>PICS.then(PJ=>{const p=PJ[id];if(!p||!p.file)return;const src='stories/'+encodeURIComponent(p.file),im=new Image();
+  im.onload=()=>{cb(`<a href="${src}" target="_blank" rel="noopener"><img class="storypic" src="${src}" alt="${escH(p.caption||name)}"></a>`+
+    (p.caption||p.credit?`<div class="storycap">${escH(p.caption)}${p.caption&&p.credit?' · ':''}${escH(p.credit)}</div>`:''));
+    if(p.credit)map.attributionControl.addAttribution(escH(name)+' picture: '+escH(p.credit))};im.src=src});
 // owner 19 Dec 2026: phone space is short, so the credits sit behind a small "Credits" link; a tap shows them in full
 {const ac=map.attributionControl,up=ac._update.bind(ac);
  ac._update=function(){up();const c=this._container;if(!c)return;const op=c.classList.contains('open');
@@ -225,14 +233,18 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   const bikeIco=()=>{const z=map.getZoom(),mpp=156543.03*Math.cos(-33.799*Math.PI/180)/2**z,w=Math.max(64,Math.round(3.5/mpp)),h=Math.round(w*130/220);
     return L.divIcon({className:'bike',iconSize:[w,h],iconAnchor:[w/2,h*0.85],html:`<img src="img/motorbike.svg?v=${TV}" width="${w}" height="${h}" alt="">`})};
   const bikes=[];map.on('zoomend',()=>bikes.forEach(m=>m.setIcon(bikeIco())));
-  const MINIS=new Set(['The Big Cube','Stargazer Rock','The Big Dick','The Dragon Tooth']);
-  const pt=(k,c,shape)=>L.layerGroup(pf(k).features.map(f=>{const p=f.properties,bike=k==='objects'&&p.name==='Motorbike 1',m=L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:bike?bikeIco():ico(c,shape==='x'?16:12,shape)});if(bike)bikes.push(m);
+  const MINIS=new Set(['The Big Cube','Stargazer Rock','The Big Dick','The Dragon Tooth','Motorbike 1']);
+  // owner 19 Dec 2026: an object's story (and picture, stories/pictures.json) sits in its own popup, not in a separate (i)
+  const OSTORY={'Motorbike 2':{id:'motorbike-2',t:'A motorbike frame and wheel on the sand, grown over with weed. In recent years the swell has broken it into scattered pieces, so it is harder to recognise now.',src:'Local knowledge, Marco Bordieri'},
+    'Motorbike 3 (20 m NE of pipes)':{id:'motorbike-3',t:'Little remains of the oldest motorbike in the bay: a mass of metal under the sand, with kelp growing on top of it.',src:'Local knowledge, Marco Bordieri'}};
+  const pt=(k,c,shape)=>L.layerGroup(pf(k).features.map(f=>{const p=f.properties,bike=false,   // owner 19 Dec 2026: Motorbike 1 is a photo miniature now, not the drawn frame (bikeIco kept, unused)
+    m=L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:bike?bikeIco():ico(c,shape==='x'?16:12,shape)});if(bike)bikes.push(m);
      const ml=k==='objects'&&MINIS.has(p.name);   // owner 18 Dec 2026: objects with a photo miniature: label left, picture right
      m.bindTooltip(dn(p.name),{permanent:k==='objects',direction:ml?'left':'right',className:'lbl',offset:bike?[14,-6]:ml?[-8,0]:[8,0]});
-     const pop=`<b>${p.name}</b>${p.depth?'<br>Depth '+p.depth:''}${p.note?'<br>'+p.note:''}${p.link?`<br><a href="${p.link.url}" target="_blank" rel="noopener" style="font-weight:600">${p.link.text} &rarr;</a><br><small>${p.link.src}</small>`:''}<br><small>${(([lo,la])=>`${Math.abs(la).toFixed(5)}° S, ${lo.toFixed(5)}° E`)(f.geometry.coordinates)}</small><br><small>${p.src==='GPS'?'GPS position (viz.net.au)':p.src==='video'?'Position from the 15 Dec 2026 survey video':p.src==='aerial'?'Position from a July 2026 aerial photo':'Position from the hand-drawn map'}</small>`;m.bindPopup(pop.split(p.name).join(dn(p.name)));if(SFWN[p.name])sfwM.push([m,p.name,pop]);return m}));
+     const st=k==='objects'&&OSTORY[p.name],popF=pic=>`<b>${p.name}</b>${st?'<br>'+(pic||'')+st.t+'<br><small>'+st.src+'</small>':''}${p.depth?'<br>Depth '+p.depth:''}${p.note?'<br>'+p.note:''}${p.link?`<br><a href="${p.link.url}" target="_blank" rel="noopener" style="font-weight:600">${p.link.text} &rarr;</a><br><small>${p.link.src}</small>`:''}<br><small>${(([lo,la])=>`${Math.abs(la).toFixed(5)}° S, ${lo.toFixed(5)}° E`)(f.geometry.coordinates)}</small><br><small>${p.src==='GPS'?'GPS position (viz.net.au)':p.src==='video'?'Position from the 15 Dec 2026 survey video':p.src==='aerial'?'Position from a July 2026 aerial photo':'Position from the hand-drawn map'}</small>`,pop=popF();m.bindPopup(pop.split(p.name).join(dn(p.name)),st?{maxWidth:260}:{});if(st)storyPic(st.id,p.name,pic=>m.setPopupContent(popF(pic)));if(SFWN[p.name])sfwM.push([m,p.name,pop]);return m}));
   add('points','Objects and wrecks',pt('objects','#ffd400','x'),'#ffd400');
   // owner 18 Dec 2026: photo miniatures beside objects; per-object side (ur/r/dr) so they clear their neighbours when zoomed out, cut from the owner's viz.net.au dive-site photos (build/cutmini.py)
-  {const MINI={'The Big Cube':['img/minis/bigcube.webp',0.84,'r'],'Stargazer Rock':['img/minis/stargazer.webp',0.55,'dr'],'The Big Dick':['img/minis/bigdick.webp',0.42,'ur'],'The Dragon Tooth':['img/minis/dragontooth.webp',1.47,'ur']},mg=L.layerGroup();
+  {const MINI={'The Big Cube':['img/minis/bigcube.webp',0.84,'r'],'Stargazer Rock':['img/minis/stargazer.webp',0.55,'dr'],'The Big Dick':['img/minis/bigdick.webp',0.42,'ur'],'The Dragon Tooth':['img/minis/dragontooth.webp',1.47,'ur'],'Motorbike 1':['img/minis/motorbike1.webp',0.54,'r']},mg=L.layerGroup();
    const msz=()=>{const z=map.getZoom();return z<17?0:z<18?36:z<19?72:z<20?96:124};
    pf('objects').features.filter(f=>MINI[f.properties.name]).forEach(f=>{
      const ic=()=>{const R=MINI[f.properties.name][1],w=Math.round(msz()/Math.max(1,R*0.8)),h=Math.round(w*R);return L.divIcon({className:'mini',iconSize:[w,h],iconAnchor:[-6,{ur:h+4,r:Math.round(h/2),dr:-4}[MINI[f.properties.name][2]]],html:w?`<img src="${MINI[f.properties.name][0]}?v=${TV}" width="${w}" height="${h}" alt="">`:''})};
@@ -390,25 +402,10 @@ map.on('click',e=>{
     // owner 19 Dec 2026: southernmost colony at Dobroyd Head (owner's iNaturalist 119011589, 28 May 2022); the pins mark the first transect researchers set up; no area figure (nobody knows it today, owner)
     { id: 'coral-gardens', ll: [-33.79855, 151.29965], n: 'Sydney Coral Gardens', t: 'Sydney\'s only branching hard coral, <i>Pocillopora aliciae</i>, a subtropical species. A diver first noticed small heads here around 2013. They grew quickly and spread along the bare rock, breeding right here. The pins mark the first transect researchers set up to follow its growth. The southernmost known colony is not here but inside the harbour, at Dobroyd Head (<a href="https://www.inaturalist.org/observations/119011589" target="_blank" rel="noopener">recorded by Marco Bordieri in 2022</a>). Tropical and local fish both gather on it. Scientists are still working out whether it helps or crowds out the kelp reef. Protected: look, don\'t touch.',
       url: 'https://link.springer.com/article/10.1007/s00338-023-02429-w', lt: 'Read the research', src: 'Booth &amp; Sear, Coral Reefs 2018; O\'Connell et al., Coral Reefs 2023 (UTS). Pins mapped by Marco Bordieri' },
-    // owner 19 Dec 2026: photo from viz.net.au; the swell has broken it up in recent years
-    { id: 'motorbike-2', ll: [-33.798606, 151.295700], n: 'Motorbike 2', t: 'A motorbike frame and wheel on the sand, grown over with weed. In recent years the swell has broken it into scattered pieces, so it is harder to recognise now.',
-      src: 'Local knowledge, Marco Bordieri' },
   ];
-  // owner 19 Dec 2026: a picture per bubble that the owner adds on github.com without code (stories/README.md):
-  // the file in stories/, caption and credit in stories/pictures.json; the credit also joins the map's Credits
-  const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const infoM = INFO.map(o => L.marker(o.ll, { icon: L.divIcon({ className: '', iconSize: [22, 22], html: '<div class="infoi">i</div>' }) }));
   const infoPop = (o, pic) => `<b>${o.n}</b><br>${pic || ''}${o.t}<br>${o.url ? `<a href="${o.url}" target="_blank" rel="noopener" style="font-weight:600">${o.lt || 'Read the story'} &rarr;</a><br>` : ''}<small>${o.src}</small>`;
-  INFO.forEach((o, i) => infoM[i].bindPopup(infoPop(o), { maxWidth: 260 }));
-  fetch('stories/pictures.json?v=' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : {}).then(PJ => INFO.forEach((o, i) => {
-    const p = PJ[o.id]; if (!p || !p.file) return; const src = 'stories/' + encodeURIComponent(p.file);
-    const im = new Image(); im.onload = () => {
-      const pic = `<a href="${src}" target="_blank" rel="noopener"><img class="storypic" src="${src}" alt="${esc(p.caption || o.n)}"></a>` +
-        (p.caption || p.credit ? `<div class="storycap">${esc(p.caption)}${p.caption && p.credit ? ' · ' : ''}${p.credit ? esc(p.credit) : ''}</div>` : '');
-      infoM[i].setPopupContent(infoPop(o, pic));
-      if (p.credit) map.attributionControl.addAttribution(esc(o.n) + ' picture: ' + esc(p.credit));
-    }; im.src = src;
-  })).catch(() => {});
+  INFO.forEach((o, i) => { infoM[i].bindPopup(infoPop(o), { maxWidth: 260 }); storyPic(o.id, o.n, pic => infoM[i].setPopupContent(infoPop(o, pic))); });
   const info = L.layerGroup(infoM);
   add('safety', 'Stories and history', info, '#1565c0');
   const zc = () => map.getContainer().classList.toggle('zlow', map.getZoom() < 17.5); map.on('zoomend', zc); zc();
