@@ -105,6 +105,14 @@ if stp.any():
     sc=np.array([226,218,200],np.float32)*(0.97+0.03*n2)[...,None]
     sc=sc*(1-0.28*(np.mod(u,0.32)<0.07))[...,None]
     out[stp]=sc[stp]; H[stp]=np.maximum(H[stp],0.6)
+# grey-brown boulders (class 15) between the ramp and the path, and loose ones at the ramp's foot
+bd=K==15
+if bd.any():
+    dist,Rr,cv_=cells(bd,1.6,0.35,0.9,21)
+    hb=np.clip(1-dist/np.maximum(Rr,0.1),0,1)
+    bc=np.array([132,120,104],np.float32)*(0.8+0.35*cv_)[...,None]*(0.85+0.25*hb)[...,None]
+    bc=np.where((hb<0.08)[...,None],np.array([62,58,50],np.float32),bc)
+    out[bd]=bc[bd]; H[bd]=np.maximum(H[bd],0.9*hb[bd])
 def line(name,col,wid_m,h=None):
     p=np.round(np.array(CL[name])*4).astype(np.int32); m=np.zeros((Hp,Wp),np.uint8)
     cv2.polylines(m,[p],False,1,max(1,int(round(wid_m/RES))),lineType=cv2.LINE_AA,shift=2); mm=m.astype(bool)
