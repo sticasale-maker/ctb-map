@@ -70,6 +70,48 @@ if nr:
     din=nd.distance_transform_edt(rf)*RES; bev=np.clip(din/0.8,0,1)
     H=np.maximum(H,rf*(5+bev*1.0))
     out[rf]=rc[rf]*(0.92+0.06*n2[rf])[:,None]
+    # Manly SLSC: white roof with three rows of solar panels (NSW aerial, z20 pixels -> grid)
+    from geo import px2grid
+    cx,cy=[int(round(float(v))) for v in px2grid(800,745)]
+    if 0<=cy<Hp and 0<=cx<Wp and lab[cy,cx]>0:
+        cl=lab==lab[cy,cx]; out[cl]=(np.array([236,236,232],np.float32)*(0.95+0.05*n2)[...,None])[cl]
+        for y0,y1 in ((712,729),(735,752),(757,774)):
+            q=np.array([px2grid(x,y) for x,y in ((852,y0),(972,y0),(972,y1),(852,y1))],np.float32)
+            pm=np.zeros((Hp,Wp),np.uint8); cv2.fillPoly(pm,[np.round(q*4).astype(np.int32)],1,shift=2); pm=pm.astype(bool)&cl
+            out[pm]=np.array([52,66,96],np.float32); 
+# ---- South Steyne corner (s6_corner.py): hatched forecourt, the ramp, stairs, low wall, railing
+CL=json.load(open('corner_lines.json')); yy,xx=np.mgrid[0:Hp,0:Wp].astype(np.float32)
+fc=K==12
+if fc.any():
+    ph=np.radians(55); cc=(-xx*np.sin(ph)+yy*np.cos(ph))*RES          # across the stripes, metres
+    st=(np.mod(cc,1.5)<0.22)
+    base=np.array([208,196,184],np.float32)*(0.96+0.05*n2)[...,None]
+    base[st]=np.array([244,242,236],np.float32)
+    out[fc]=base[fc]
+rp=K==13
+if rp.any():
+    (x0,y0),(x1,y1)=CL['ramp_axis']; d=np.array([x1-x0,y1-y0],np.float32); Ln=float(np.hypot(*d)); d/=Ln
+    t=np.clip(((xx-x0)*d[0]+(yy-y0)*d[1])/Ln,0,1)                       # 0 at the promenade, 1 on the sand
+    g=np.mod((xx-x0)*d[0]+(yy-y0)*d[1],0.35/RES)<1.0                    # cross-grooves every 35 cm
+    rc=np.array([204,204,198],np.float32)*(0.97+0.04*n2)[...,None]
+    rc=rc*(1-0.06*g)[...,None]
+    wet=np.clip((t-0.55)/0.45,0,1)
+    rc=rc*(1-0.32*wet)[...,None]+np.array([120,112,96],np.float32)*0.18*wet[...,None]
+    out[rp]=rc[rp]; H[rp]=np.maximum(H[rp],0.4*(1-t[rp]))
+stp=K==14
+if stp.any():
+    ys,xs=np.nonzero(stp); cov=np.cov(np.vstack([xs,ys])); w,v=np.linalg.eigh(cov); d=v[:,1]
+    u=(xx*d[0]+yy*d[1])*RES
+    sc=np.array([226,218,200],np.float32)*(0.97+0.03*n2)[...,None]
+    sc=sc*(1-0.28*(np.mod(u,0.32)<0.07))[...,None]
+    out[stp]=sc[stp]; H[stp]=np.maximum(H[stp],0.6)
+def line(name,col,wid_m,h=None):
+    p=np.round(np.array(CL[name])*4).astype(np.int32); m=np.zeros((Hp,Wp),np.uint8)
+    cv2.polylines(m,[p],False,1,max(1,int(round(wid_m/RES))),lineType=cv2.LINE_AA,shift=2); mm=m.astype(bool)
+    out[mm]=np.array(col,np.float32)
+    if h is not None: H[mm]=np.maximum(H[mm],h)
+line('wall',(176,166,150),0.4,0.7); line('ramp_w',(176,166,150),0.3,0.6); line('ramp_e',(150,142,128),0.3,0.8)
+line('rail',(70,72,74),0.2)
 # light and shadows from the height field
 hs=hill(cv2.GaussianBlur(H,(0,0),1.0),z=2.5)
 lit=(0.62+0.55*hs)
