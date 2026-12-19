@@ -231,20 +231,20 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   add('lines','Pocillopora transect and pins',L.layerGroup([pdet,L.geoJSON(zf('pocillopora'),{style:{color:'#ed1c24',weight:3}}),...pf('pocillopora').features.map(pin)]),'#ff66aa',false);
   // owner 17 Dec 2026: Motorbike 1 (the only intact frame) drawn as an overgrown frame; 3.5 m wide when zoomed in, never under 64 px
   const bikeIco=()=>{const z=map.getZoom(),mpp=156543.03*Math.cos(-33.799*Math.PI/180)/2**z,w=Math.max(64,Math.round(3.5/mpp)),h=Math.round(w*130/220);
-    return L.divIcon({className:'bike',iconSize:[w,h],iconAnchor:[w/2,h*0.85],html:`<img src="img/motorbike.svg?v=${TV}" width="${w}" height="${h}" alt="">`})};
+    return L.divIcon({className:'bike',iconSize:[w,h],iconAnchor:[w/2,h*0.85],html:`<img src="img/motorbike.svg?v=${TV}w" width="${w}" height="${h}" alt="">`})};
   const bikes=[];map.on('zoomend',()=>bikes.forEach(m=>m.setIcon(bikeIco())));
-  const MINIS=new Set(['The Big Cube','Stargazer Rock','The Big Dick','The Dragon Tooth','Motorbike 1']);
+  const MINIS=new Set(['The Big Cube','Stargazer Rock','The Big Dick','The Dragon Tooth']);
   // owner 19 Dec 2026: an object's story (and picture, stories/pictures.json) sits in its own popup, not in a separate (i)
   const OSTORY={'Motorbike 2':{id:'motorbike-2',t:'A motorbike frame and wheel on the sand, grown over with weed. In recent years the swell has broken it into scattered pieces, so it is harder to recognise now.',src:'Local knowledge, Marco Bordieri'},
     'Motorbike 3 (20 m NE of pipes)':{id:'motorbike-3',t:'Little remains of the oldest motorbike in the bay: a mass of metal under the sand, with kelp growing on top of it.',src:'Local knowledge, Marco Bordieri'}};
-  const pt=(k,c,shape)=>L.layerGroup(pf(k).features.map(f=>{const p=f.properties,bike=false,   // owner 19 Dec 2026: Motorbike 1 is a photo miniature now, not the drawn frame (bikeIco kept, unused)
+  const pt=(k,c,shape)=>L.layerGroup(pf(k).features.map(f=>{const p=f.properties,bike=k==='objects'&&p.name==='Motorbike 1',   // owner 19 Dec 2026: the drawing stays (the photo miniature was unclear), now with wheels
     m=L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:bike?bikeIco():ico(c,shape==='x'?16:12,shape)});if(bike)bikes.push(m);
      const ml=k==='objects'&&MINIS.has(p.name);   // owner 18 Dec 2026: objects with a photo miniature: label left, picture right
      m.bindTooltip(dn(p.name),{permanent:k==='objects',direction:ml?'left':'right',className:'lbl',offset:bike?[14,-6]:ml?[-8,0]:[8,0]});
      const st=k==='objects'&&OSTORY[p.name],popF=pic=>`<b>${p.name}</b>${st?'<br>'+(pic||'')+st.t+'<br><small>'+st.src+'</small>':''}${p.depth?'<br>Depth '+p.depth:''}${p.note?'<br>'+p.note:''}${p.link?`<br><a href="${p.link.url}" target="_blank" rel="noopener" style="font-weight:600">${p.link.text} &rarr;</a><br><small>${p.link.src}</small>`:''}<br><small>${(([lo,la])=>`${Math.abs(la).toFixed(5)}° S, ${lo.toFixed(5)}° E`)(f.geometry.coordinates)}</small><br><small>${p.src==='GPS'?'GPS position (viz.net.au)':p.src==='video'?'Position from the 15 Dec 2026 survey video':p.src==='aerial'?'Position from a July 2026 aerial photo':'Position from the hand-drawn map'}</small>`,pop=popF();m.bindPopup(pop.split(p.name).join(dn(p.name)),st?{maxWidth:260}:{});if(st)storyPic(st.id,p.name,pic=>m.setPopupContent(popF(pic)));if(SFWN[p.name])sfwM.push([m,p.name,pop]);return m}));
   add('points','Objects and wrecks',pt('objects','#ffd400','x'),'#ffd400');
   // owner 18 Dec 2026: photo miniatures beside objects; per-object side (ur/r/dr) so they clear their neighbours when zoomed out, cut from the owner's viz.net.au dive-site photos (build/cutmini.py)
-  {const MINI={'The Big Cube':['img/minis/bigcube.webp',0.84,'r'],'Stargazer Rock':['img/minis/stargazer.webp',0.55,'dr'],'The Big Dick':['img/minis/bigdick.webp',0.42,'ur'],'The Dragon Tooth':['img/minis/dragontooth.webp',1.47,'ur'],'Motorbike 1':['img/minis/motorbike1.webp',0.54,'r']},mg=L.layerGroup();
+  {const MINI={'The Big Cube':['img/minis/bigcube.webp',0.84,'r'],'Stargazer Rock':['img/minis/stargazer.webp',0.55,'dr'],'The Big Dick':['img/minis/bigdick.webp',0.42,'ur'],'The Dragon Tooth':['img/minis/dragontooth.webp',1.47,'ur']},mg=L.layerGroup();
    const msz=()=>{const z=map.getZoom();return z<17?0:z<18?36:z<19?72:z<20?96:124};
    pf('objects').features.filter(f=>MINI[f.properties.name]).forEach(f=>{
      const ic=()=>{const R=MINI[f.properties.name][1],w=Math.round(msz()/Math.max(1,R*0.8)),h=Math.round(w*R);return L.divIcon({className:'mini',iconSize:[w,h],iconAnchor:[-6,{ur:h+4,r:Math.round(h/2),dr:-4}[MINI[f.properties.name][2]]],html:w?`<img src="${MINI[f.properties.name][0]}?v=${TV}" width="${w}" height="${h}" alt="">`:''})};
