@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="bounds.js"></script>
+<script src="bounds.js?v=2026-12-20-crop"></script>
 <style>
 html,body{margin:0;height:100%;font:14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0d2b3a}
 #map{position:absolute;inset:0;background:#000}   /* owner 18 Dec 2026: black all round, not blue */
@@ -140,7 +140,8 @@ const TV='2026-12-20-w11';
 const T=(n,o)=>L.tileLayer('tiles/'+n+'/{z}/{x}/{y}.webp?v='+TV,Object.assign({minZoom:15,maxZoom:22,maxNativeZoom:20,bounds:[[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],errorTileUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='},o||{}));
 // owner 20 Dec 2026: the map reaches west to the South Steyne corner and the ramp: a strip of its own tiles (tiles/west_*, built by
 // build/westext/), drawn above the old tiles so its painted base melts over the old edge (the old painted tiles are black past it)
-const TW=n=>T('west_'+n,{bounds:[[BOUNDS.west.S,BOUNDS.west.W],[BOUNDS.west.N,BOUNDS.west.E]]});
+const WW=Math.max(BOUNDS.west.W,BOUNDS.all.W);   // owner 20 Dec 2026 (53.webp): the frame stops a sliver west of the South Steyne corner; BOUNDS.west.W stays the strip's build grid
+const TW=n=>T('west_'+n,{bounds:[[BOUNDS.west.S,WW],[BOUNDS.west.N,BOUNDS.west.E]]});
 const grp=(a,b)=>{const g=L.layerGroup([a,b]);g.bringToBack=()=>{b.bringToBack();a.bringToBack();return g};return g};   // old layer at the back, strip above it
 const illus=grp(T('painted',{attribution:'Illustration from imagery © Spatial Services NSW and © OpenStreetMap contributors'}),TW('painted'));
 const tex={seabed:grp(T('seabed'),TW('seabed')),deepreef:T('deepreef'),kelp:T('kelp'),shore:T('shore'),fringe:T('fringe'),boulders:T('boulders'),seagrass:T('seagrass')};
@@ -148,7 +149,7 @@ let bg=illus.addTo(map);
 document.querySelectorAll('input[name=bg]').forEach(r=>r.onchange=()=>{map.removeLayer(bg);bg=(r.value==='aerial'?aerial:illus).addTo(map);bg.bringToBack();});
 // owner 18 Dec 2026: Underwater style = a depth tint over the seabed (2018 depths), under the lines and labels
 map.createPane('uw').style.zIndex=350;map.getPane('uw').style.pointerEvents='none';
-const uw=L.layerGroup([T('uwtint',{pane:'uw'}),T('west_uwtint',{pane:'uw',bounds:[[BOUNDS.west.S,BOUNDS.west.W],[BOUNDS.west.N,BOUNDS.west.E]]})]);
+const uw=L.layerGroup([T('uwtint',{pane:'uw'}),T('west_uwtint',{pane:'uw',bounds:[[BOUNDS.west.S,WW],[BOUNDS.west.N,BOUNDS.west.E]]})]);
 const setSty=v=>{if(v==='uw')uw.addTo(map);else map.removeLayer(uw);try{localStorage.ctbSty=v}catch(e){}};
 // Underwater is the default since 18 Dec 2026 (owner); a phone that picked a style keeps it
 let sty0='uw';try{sty0=localStorage.ctbSty||'uw'}catch(e){}
