@@ -1,6 +1,6 @@
 # Owner, 20 Dec 2026: the satellite reef continues past the top of the loop. One dense reef (house texture, reeftex.py)
 # for the loop and a zone north/north-east of it: dark mass on the aligned satellite (lb < 56), holes < 4 m2 filled,
-# reached from the loop within 45 m through the mass itself, edge faded over 9 m along the mass's own edge, never
+# reached from the loop within 45 m through the mass itself, edge faded over 4 m (w13) and broken into whole stones, never
 # within 6 m of a map marker, never over seagrass, land or the walk. Drawn UNDER the existing shore layer so no
 # existing reef is cut. Run after s15_loop3.py.
 import sys,os,re,json,math as m,numpy as np,cv2
@@ -8,7 +8,7 @@ from PIL import Image
 from scipy import ndimage as nd
 sys.path.insert(0, r"C:\Users\stica"); import heavyq; heavyq.hold("ctb west ext")
 import tilebk
-from reeftex import tex
+from reeftex import tex,_noise
 from s15_cls import classes
 TL=tilebk.TL; REPO='C:/Users/stica/repos/ctb-map/'; KX,KY=92505.2,110574.0
 W,E,N,S,w,h=[float(v) for v in open('boxx.txt').read().split()]; w,h=int(w),int(h); R=0.1
@@ -41,9 +41,9 @@ for i in range(1,120):
 gd=cv2.resize(gd,(w,h),interpolation=cv2.INTER_NEAREST)
 reach=np.clip((45-gd)/10,0,1); reach[~np.isfinite(gd)]=0
 reach=cv2.GaussianBlur(reach.astype(np.float32),(0,0),20)              # the reach limit is soft (2 m) and follows the mass
-# 9 m fade along the mass's own edge (4.5 m each side), only outside the loop; inside the loop the 1.5 m edge stands
+# 4 m fade along the mass's own edge (2 m each side), only outside the loop; inside the loop the 1.5 m edge stands
 dc=np.where(core,nd.distance_transform_edt(core),-nd.distance_transform_edt(~core))*R
-edge_out=np.clip(0.5+dc/9,0,1); edge_in=np.clip(0.5+dc/1.5,0,1)
+edge_out=np.clip(0.5+dc/4,0,1); edge_in=np.clip(0.5+dc/1.5,0,1)   # w13: outer fade 4 m, was 9 (read as a blurry halo)
 A=np.where(insx,np.maximum(edge_in,edge_out*reach),edge_out*reach).astype(np.float32)
 A=cv2.GaussianBlur(A,(0,0),3)
 # protections: markers (6 m + 2 m soft), seagrass, land/walk, image edge (4 m inside the valid frame)
@@ -79,7 +79,19 @@ for z in range(16,21):
             MX,MY=np.meshgrid(((lon-W)/(E-W)*w-0.5).astype(np.float32),((N-lat)/(N-S)*h-0.5).astype(np.float32))
             a=cv2.remap(A,MX,MY,cv2.INTER_LINEAR,borderValue=0)
             if a.max()<=0.004: continue
-            t=tex(X*256,Y*256,256,256,sc); na=t[...,3]/255*a
+            t=tex(X*256,Y*256,256,256,sc)
+            # w13: no semi-transparent smear at the edge: the fade picks WHICH stones stand (threshold on a 3 m clump noise
+            # on the global z20 lattice), each one drawn at full strength, like the old reef's own ragged edge
+            GX,GY=np.meshgrid((X*256+np.arange(256)+0.5)*sc,(Y*256+np.arange(256)+0.5)*sc)
+            nz=0.7*_noise(GX,GY,77,24.0)+0.3*_noise(GX,GY,78,8.0)
+            a=np.clip((a-(0.1+0.8*nz))/0.08+0.5,0,1)
+            # w13: the old reef next door reads lighter and more open (composite reef L +8..13, cover 0.6 vs 0.78):
+            # match its tone per zoom and open sand gaps between the clumps (5 m + 2 m clump noise, ~15 % of the mass)
+            dL={16:9,17:8,18:7,19:6,20:6}[z]; mc=np.array([97,92,77],np.float32)
+            t=t.copy(); t[...,:3]=np.clip(mc+(t[...,:3]-mc)*1.15+dL,0,255)
+            ng=0.65*_noise(GX,GY,79,40.0)+0.35*_noise(GX,GY,80,16.0)
+            a=a*np.clip((0.66-ng)/0.04+0.5,0,1)
+            na=t[...,3]/255*a
             p='shore/%d/%d/%d.webp'%(z,X,Y)
             old=np.asarray(Image.open(TL+p).convert('RGBA')).astype(np.float32) if os.path.exists(TL+p) else np.zeros((256,256,4),np.float32)
             oa=old[...,3]/255; al=oa+na*(1-oa)

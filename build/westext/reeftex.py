@@ -17,12 +17,15 @@ def _periodic(t):
     a=t; b=np.roll(t,(n//2,n//2),axis=(0,1))
     pa=np.dstack([a[...,:3]*a[...,3:]/255,a[...,3:]]); pb=np.dstack([b[...,:3]*b[...,3:]/255,b[...,3:]])
     p=pa*w+pb*(1-w); al=p[...,3:]; return np.dstack([p[...,:3]/np.maximum(al/255,1e-3),al])
+GAIN=1.45   # owner 20 Dec 2026 (w13): stacking copies flattens the stones; restore the old reef's contrast (sd 17 at z20, 13 at z18)
+def _contrast(t,g=GAIN):
+    a=t[...,3]>150; mcol=t[a,:3].mean(0); t=t.copy(); t[...,:3]=np.clip(mcol+(t[...,:3]-mcol)*g,0,255); return t
 SRC=['shore/20/964960/628998.webp','shore/20/964959/628998.webp','shore/20/964958/628997.webp','shore/20/964959/628997.webp']
 _S=None
 def _swatches():
     global _S
     if _S is None:
-        base=[_dense(_periodic(_rt(p))) for p in SRC]      # 256 each, seamless when wrapped
+        base=[_contrast(_dense(_periodic(_rt(p)))) for p in SRC]      # 256 each, seamless when wrapped
         rng=np.random.default_rng(20261220)
         _S=[]
         for k in range(6):

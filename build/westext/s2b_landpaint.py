@@ -116,6 +116,9 @@ if bd.any():
 def line(name,col,wid_m,h=None):
     p=np.round(np.array(CL[name])*4).astype(np.int32); m=np.zeros((Hp,Wp),np.uint8)
     cv2.polylines(m,[p],False,1,max(1,int(round(wid_m/RES))),lineType=cv2.LINE_AA,shift=2); mm=m.astype(bool)
+    # w13: past the boulders' removal the old rail/wall lines would stand in the sand and the shallows: not there
+    LOg=B['W']+(np.arange(Wp)+0.5)*RES/92505.2; LAg=B['N']-(np.arange(Hp)+0.5)*RES/110574.0
+    mm&=~(((LOg[None,:]>151.2906)&(LOg[None,:]<151.29125)&(LAg[:,None]>-33.79975)&(LAg[:,None]<-33.7990))&np.isin(K,[0,3]))
     out[mm]=np.array(col,np.float32)
     if h is not None: H[mm]=np.maximum(H[mm],h)
 line('wall',(176,166,150),0.4,0.7); line('ramp_w',(176,166,150),0.3,0.6); line('ramp_e',(150,142,128),0.3,0.8)
@@ -136,5 +139,25 @@ alpha=np.where(soft,alpha*fade,alpha)
 alpha=cv2.GaussianBlur(alpha,(0,0),0.8)
 Image.fromarray(np.dstack([np.clip(out,0,255).astype(np.uint8),(alpha*255).astype(np.uint8)])).save('T_land2.png')
 # new illustrated base: painted aerial (sea, surf) under the drawn land
-base=Image.open('T_painted.jpg').convert('RGBA'); base.alpha_composite(Image.open('T_land2.png')); base.save('T_paintedA2.png')
+base=Image.open('T_painted.jpg').convert('RGBA')
+# Owner, 20 Dec 2026 (55.png, "remove the reef"): the painted aerial still carries the boulders and their shadow off the
+# wall between the ramp and the walk; refill that strip of sea from the clean painted water around it (smooth, no rocks)
+LONg=B['W']+(np.arange(Wp)+0.5)*RES/92505.2; LATg=B['N']-(np.arange(Hp)+0.5)*RES/110574.0
+cbox=(LONg[None,:]>151.2906)&(LONg[None,:]<151.29125)&(LATg[:,None]>-33.79975)&(LATg[:,None]<-33.7990)
+shoreK=np.isin(K,[1,2,4,5,6,7,8,10,12,13,14,15])
+dsh=nd.distance_transform_edt(~shoreK)*RES
+hole=cbox&~shoreK&(dsh<16)
+bp=np.asarray(base,np.float32)[...,:3]; lum=bp@[0.3,0.59,0.11]
+src=(~shoreK)&~hole&(dsh>=16)&(lum>150)&(np.abs(LONg[None,:]-151.2909)<0.0004)&(np.abs(LATg[:,None]+33.7993)<0.0006)
+Wt=src.astype(np.float32); sg=4.0/RES
+for k in range(6):
+    den=cv2.GaussianBlur(Wt,(0,0),sg); 
+    if (den[hole]>1e-3).all(): break
+    sg*=1.6
+fill=cv2.GaussianBlur(bp*Wt[...,None],(0,0),sg)/np.maximum(den,1e-4)[...,None]
+hm=np.clip(cv2.GaussianBlur(hole.astype(np.float32),(0,0),0.8/RES)*1.6,0,1)*cbox   # soft edge
+hm[shoreK]=0
+bp=bp*(1-hm[...,None])+fill*hm[...,None]
+base=Image.fromarray(np.dstack([np.clip(bp,0,255),np.full((Hp,Wp),255)]).astype(np.uint8),'RGBA')
+base.alpha_composite(Image.open('T_land2.png')); base.save('T_paintedA2.png')
 print('done')

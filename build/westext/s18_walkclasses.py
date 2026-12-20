@@ -19,4 +19,16 @@ allowed=np.isin(K,[0,1,2,3,10,11,15])&~band     # never grow rock (4) into the g
 _,(iy,ix)=nd.distance_transform_edt(~allowed,return_indices=True)
 K[flare]=K[iy[flare],ix[flare]]
 K[band&~keep]=8
+# Owner, 20 Dec 2026 (55.png, "remove the reef"): the grey-brown boulder wedge between the ramp and the start of the walk,
+# and any boulders/rock (or bush/grass) on the walk's sea side out to the strip's east end, go. The satellite shows the beach's sand running
+# up to the wall foot from the ramp (a wedge that narrows to nothing ~35 m east), then shallow sandy seabed.
+box=(LONg[None,:]>151.2906)&(LONg[None,:]<151.2913)&(LATg[:,None]>-33.79975)&(LATg[:,None]<-33.7990)
+cor=box&((K==15)|(np.isin(K,[1,2,4,10])&side)|((K==3)&side&(LONg[None,:]>151.2908)))&~keep&~band
+shore=band|np.isin(K,[12,13,14])|apron
+ds=nd.distance_transform_edt(~shore)*RES
+sw=5.0*np.clip((151.29105-LONg)/(151.29105-151.29075),0,1)[None,:]**0.8
+K[cor]=np.where(ds[cor]<sw.repeat(H,0)[cor],3,0)
+lab3,_=nd.label(cor&(K==3)); sz=np.bincount(lab3.ravel()); small=(sz<400); small[0]=False
+K[small[lab3]]=0     # loose specks off the ramp's tip are sea, not islands of sand
+print('corner px',int(cor.sum()),'-> sand',int((cor&(K==3)).sum()))
 np.save('land_classes_v2.npy',K); print('flare px',int(flare.sum()),'band px',int((band&~keep).sum()))
