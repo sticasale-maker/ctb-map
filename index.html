@@ -149,6 +149,10 @@ let bg=illus.addTo(map);
 document.querySelectorAll('input[name=bg]').forEach(r=>r.onchange=()=>{map.removeLayer(bg);bg=(r.value==='aerial'?aerial:illus).addTo(map);bg.bringToBack();});
 // owner 18 Dec 2026: Underwater style = a depth tint over the seabed (2018 depths), under the lines and labels
 map.createPane('uw').style.zIndex=350;map.getPane('uw').style.pointerEvents='none';
+// owner 20 Dec 2026: tiles straddling the cropped west edge (BOUNDS.all.W) are drawn whole, so black out everything west of it,
+// above every tile layer (old, strip, tint, 1943 photo, slate canvas) and under the lines and labels
+map.createPane('westcut').style.zIndex=398;map.getPane('westcut').style.pointerEvents='none';
+L.rectangle([[BOUNDS.all.S-1,BOUNDS.all.W-1],[BOUNDS.all.N+1,BOUNDS.all.W]],{pane:'westcut',stroke:false,fillColor:'#000',fillOpacity:1,interactive:false}).addTo(map);
 // w14: the two tints partition space by TILE: uwtint owns every tile that touches the old map (its west edge, BOUNDS.tex.W,
 // included), west_uwtint only tiles wholly west of it, so no spot is ever tinted twice or not at all
 const westOnly=l=>{const v=l._isValidTile;l._isValidTile=function(c){return v.call(this,c)&&this._tileCoordsToBounds(c).getEast()<=BOUNDS.tex.W};return l};
