@@ -42,5 +42,6 @@ if not _o.environ.get('SKIP_PAINTED'): tile_layer(P,'painted')
 # seabed is opaque in the sea: lie over the old layer and fade out on top of it (5-12 m past the edge), so no gap can open between them
 fadeS=np.clip((B['oldW']+12/KX-lonc)/(7/KX),0,1).astype(np.float32)
 A=np.asarray(Image.open('T_seabed.png').convert('RGBA')).copy(); A[...,3]=(A[...,3]*fadeS[None,:]).astype(np.uint8); tile_layer(A,'seabed')
-# the underwater tint is see-through, so stacking would darken: top up the old tiles instead
-A=np.asarray(Image.open('T_uwtint.png').convert('RGBA')).copy(); A[...,3]=(A[...,3]*inside[None,:]).astype(np.uint8); tile_layer(A,'uwtint',comp=True)
+# the underwater tint is see-through, so stacking would darken: the plain strip tint here, and s21_uwseam.py then
+# partitions it against the old tiles (the old layer owns the tile column holding the old edge; w14)
+A=np.asarray(Image.open('T_uwtint.png').convert('RGBA')).copy(); tile_layer(A,'uwtint')

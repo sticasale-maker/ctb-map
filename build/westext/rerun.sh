@@ -1,4 +1,4 @@
-# full rerun order for the west strip (w13). s17 never alone: it composites over existing reef. Run from the scratch westext dir.
+# full rerun order for the west strip (w14). s17 never alone: it composites over existing reef. Run from the scratch westext dir.
 set -e
 cd /c/Users/stica/AppData/Local/Temp/claude/s/232770291421/scratchpad/westext
 python s18_walkclasses.py
@@ -12,5 +12,5 @@ python s15_loop3.py
 python s17_reef.py
 python s19_walkpaint.py
 python s20_corner.py
-python s21_uwedge.py
+python s21_uwseam.py
 echo ALLDONE
