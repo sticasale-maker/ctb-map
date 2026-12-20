@@ -2,7 +2,7 @@
 # the walk, east of its old west edge (151.29096, the hard vertical seam), goes from every layer at every zoom, refilled from
 # the clean sandy seabed around it (smooth fill + texture borrowed from clean water to the north), sea side of the walk
 # only: the walk band, the ramp and the forecourt are never touched. The strip's own half is reclassified in s18.
-# Run LAST, after s19_walkpaint.py.
+# Run after s19_walkpaint.py, before s21_uwedge.py (order: build/westext/rerun.sh).
 import sys,os,math as m,shutil,numpy as np,cv2
 from PIL import Image
 sys.path.insert(0, r"C:\Users\stica"); import heavyq; heavyq.hold("ctb west ext")
