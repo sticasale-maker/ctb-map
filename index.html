@@ -136,7 +136,7 @@ const aerial=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/publi
 
 
 // bump TV on every tile release: Cloudflare and browsers keep tiles 4 h, so the same address shows old tiles (18 Dec 2026)
-const TV='2026-12-20-w14';
+const TV='2026-12-20-f1';
 const T=(n,o)=>L.tileLayer('tiles/'+n+'/{z}/{x}/{y}.webp?v='+TV,Object.assign({minZoom:15,maxZoom:22,maxNativeZoom:20,bounds:[[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],errorTileUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='},o||{}));
 // owner 20 Dec 2026: the map reaches west to the South Steyne corner and the ramp: a strip of its own tiles (tiles/west_*, built by
 // build/westext/), drawn above the old tiles so its painted base melts over the old edge (the old painted tiles are black past it)
@@ -145,8 +145,8 @@ const TW=n=>T('west_'+n,{bounds:[[BOUNDS.west.S,WW],[BOUNDS.west.N,BOUNDS.west.E
 const grp=(a,b)=>{const g=L.layerGroup([a,b]);g.bringToBack=()=>{b.bringToBack();a.bringToBack();return g};return g};   // old layer at the back, strip above it
 const illus=grp(T('painted',{attribution:'Illustration from imagery © Spatial Services NSW and © OpenStreetMap contributors'}),TW('painted'));
 const tex={seabed:grp(T('seabed'),TW('seabed')),deepreef:T('deepreef'),kelp:T('kelp'),shore:T('shore'),fringe:T('fringe'),boulders:T('boulders'),seagrass:T('seagrass')};
-let bg=illus.addTo(map);
-document.querySelectorAll('input[name=bg]').forEach(r=>r.onchange=()=>{map.removeLayer(bg);bg=(r.value==='aerial'?aerial:illus).addTo(map);bg.bringToBack();});
+let bg=illus;   // syncFlat() puts it on the map unless the flat tiles stand in for it
+document.querySelectorAll('input[name=bg]').forEach(r=>r.onchange=()=>{map.removeLayer(bg);bg=(r.value==='aerial'?aerial:illus).addTo(map);bg.bringToBack();syncFlat();});
 // owner 18 Dec 2026: Underwater style = a depth tint over the seabed (2018 depths), under the lines and labels
 map.createPane('uw').style.zIndex=350;map.getPane('uw').style.pointerEvents='none';
 // owner 20 Dec 2026: tiles straddling the cropped west edge (BOUNDS.all.W) are drawn whole, so black out everything west of it,
@@ -157,15 +157,34 @@ L.rectangle([[BOUNDS.all.S-1,BOUNDS.all.W-1],[BOUNDS.all.N+1,BOUNDS.all.W]],{pan
 // included), west_uwtint only tiles wholly west of it, so no spot is ever tinted twice or not at all
 const westOnly=l=>{const v=l._isValidTile;l._isValidTile=function(c){return v.call(this,c)&&this._tileCoordsToBounds(c).getEast()<=BOUNDS.tex.W};return l};
 const uw=L.layerGroup([T('uwtint',{pane:'uw'}),westOnly(T('west_uwtint',{pane:'uw',bounds:[[BOUNDS.west.S,WW],[BOUNDS.west.N,BOUNDS.west.E]]}))]);
-const setSty=v=>{if(v==='uw')uw.addTo(map);else map.removeLayer(uw);try{localStorage.ctbSty=v}catch(e){}};
+const setSty=v=>{try{localStorage.ctbSty=v}catch(e){};syncFlat();};   // syncFlat() adds or removes the tint
+// owner 20 Dec 2026 ("compact the map"): the default view, every seabed and survey tile layer on, is baked by build/bake.py into ONE
+// picture per square (tiles/flat_uw, tiles/flat_nat), so a phone fetches 1 tile per square instead of up to 12. The moment a
+// seabed switch is off or the aerial photo is chosen, the separate layers come back. RERUN build/bake.py after any tile change.
+const flat={uw:T('flat_uw',{bounds:[[BOUNDS.all.S,BOUNDS.all.W],[BOUNDS.all.N,BOUNDS.all.E]]}),nat:T('flat_nat',{bounds:[[BOUNDS.all.S,BOUNDS.all.W],[BOUNDS.all.N,BOUNDS.all.E]]})};
+const texIn=[];   // the seabed/survey tile switches, filled by add()
+function syncFlat(){
+  const st=(document.querySelector('input[name=sty]:checked')||{}).value||'uw';
+  const useFlat=bg===illus&&texIn.every(([i])=>i.checked)&&!/[?&]layers\b/.test(location.search);   // before the switches exist all are on; ?layers = always the separate layers (checks)
+  if(useFlat){
+    map.removeLayer(illus);map.removeLayer(uw);texIn.forEach(([,l])=>map.removeLayer(l));
+    map.removeLayer(flat[st==='uw'?'nat':'uw']);flat[st==='uw'?'uw':'nat'].addTo(map).bringToBack();
+  }else{
+    map.removeLayer(flat.uw);map.removeLayer(flat.nat);
+    if(!map.hasLayer(bg))bg.addTo(map);bg.bringToBack();
+    texIn.forEach(([i,l])=>{if(i.checked)l.addTo(map);else map.removeLayer(l)});
+    if(st==='uw')uw.addTo(map);else map.removeLayer(uw);
+  }
+}
 // Underwater is the default since 18 Dec 2026 (owner); a phone that picked a style keeps it
 let sty0='uw';try{sty0=localStorage.ctbSty||'uw'}catch(e){}
 document.querySelectorAll('input[name=sty]').forEach(r=>{r.onchange=()=>setSty(r.value);r.checked=r.value===sty0});setSty(sty0);
 function add(group,name,layer,sw,on=true){
   const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=on;
-  i.onchange=()=>i.checked?layer.addTo(map):map.removeLayer(layer);
+  const isTex=Object.values(tex).includes(layer);if(isTex)texIn.push([i,layer]);
+  i.onchange=()=>{i.checked?layer.addTo(map):map.removeLayer(layer);if(isTex)syncFlat();};
   l.append(i);if(sw){const s=document.createElement('span');s.className='sw';s.style.background=sw;l.append(s)}
-  l.append(name);document.getElementById('g-'+group).append(l);if(on)layer.addTo(map);
+  l.append(name);document.getElementById('g-'+group).append(l);if(on&&!isTex)layer.addTo(map);
 }
 // owner 19 Dec 2026: an SFW switch (last in Access, safety and stories, off by default, remembered on this device) shows tamer names
 let SFW=false;try{SFW=localStorage.ctbSfw==='1'}catch(e){}
@@ -184,6 +203,7 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   add('seabed','Barren boulders',tex.boulders,'#8c8a80');
   add('seabed','Reef fringe (sand and rocks)',tex.fringe,'#b6ae8e');
   add('survey','Seagrass (density)',tex.seagrass,'#2f6b35');
+  syncFlat();
   const dep=L.layerGroup(S.features.filter(f=>f.properties.layer==='depths2026').map(f=>{
     const [lo,la]=f.geometry.coordinates;return L.circleMarker([la,lo],{radius:2,weight:0,fillColor:'#05324a',fillOpacity:.8}).bindTooltip(f.properties.depth.toFixed(1),{permanent:true,direction:'right',className:'dep',offset:[2,0]})}));
   add('survey','Depths measured Dec 2026',dep,'#05324a',false);

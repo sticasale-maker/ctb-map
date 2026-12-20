@@ -14,3 +14,6 @@ python s19_walkpaint.py
 python s20_corner.py
 python s21_uwseam.py
 echo ALLDONE
+
+# then flatten the default view into tiles/flat_uw + tiles/flat_nat (owner 20 Dec 2026), and bump TV in index.html
+cd "$(git rev-parse --show-toplevel)" && python build/bake.py
