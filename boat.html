@@ -16,8 +16,8 @@
 <style>
 html,body{margin:0;height:100%;font:16px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 #map{position:absolute;inset:0 0 92px 0}
-#bar{position:absolute;left:0;right:0;bottom:0;height:92px;display:flex;align-items:center;gap:12px;padding:0 14px;box-sizing:border-box;background:#0d2b3a;color:#fff}
-#msg{flex:1;font-size:20px;font-weight:700}#sub{display:block;font-size:13px;font-weight:400;opacity:.8;margin-top:3px}
+#bar{position:absolute;left:0;right:0;bottom:0;min-height:92px;padding-top:8px!important;padding-bottom:8px!important;display:flex;align-items:center;gap:12px;padding:0 14px;box-sizing:border-box;background:#0d2b3a;color:#fff}
+#msg{flex:1;font-size:19px;font-weight:700}#sub{display:block;font-size:13px;font-weight:400;opacity:.8;margin-top:3px}
 #bar .btns{display:flex;flex-direction:column;gap:6px}#try{border:2px solid #fff;border-radius:12px;padding:6px 12px;font-size:14px;font-weight:700;background:transparent;color:#fff}
 .simb{width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#fff;border:3px solid #ff7800;box-shadow:0 2px 8px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:19px;cursor:grab}
 #go{border:0;border-radius:12px;padding:14px 16px;font-size:17px;font-weight:700;background:#ffd400;color:#000}
@@ -32,11 +32,57 @@ html,body{margin:0;height:100%;font:16px/1.3 system-ui,-apple-system,Segoe UI,Ro
 .dl.sz{color:#ffb070!important}
 .key a.rule{font-size:12px;color:#0b2f6b;font-weight:600}
 .key{top:48px!important;left:auto!important;right:10px}
+/* owner 20 Dec 2026: a side panel with the NSW anchoring rules and the disclaimer. On a wide screen it sits right of the map
+   (and takes over the key); on a phone it opens over the map from "Rules & disclaimer" in the key. */
+#side{display:none;position:absolute;z-index:1500;top:0;right:0;bottom:0;width:360px;box-sizing:border-box;overflow-y:auto;background:#fff;color:#0d2b3a;padding:18px 20px 24px;font-size:14px;line-height:1.45;box-shadow:-2px 0 10px rgba(0,0,0,.25)}
+#side h2{font-size:19px;margin:0 0 4px}body.side-open #side h2{padding-right:80px}#side h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b78;margin:18px 0 6px}
+#side .lede{color:#33495a;margin:0 0 10px}
+#side ol{margin:0;padding-left:0;list-style:none;counter-reset:r}
+#side ol li{counter-increment:r;position:relative;padding:8px 0 8px 40px;border-top:1px solid #e3e9ee}
+#side ol li:before{content:counter(r);position:absolute;left:0;top:8px;width:28px;height:28px;border-radius:50%;background:#0d2b3a;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+#side ol li b{display:block;font-size:15px}
+#side ol.rl li{padding-left:44px}#side ol.rl li:before{display:none}
+#side ol.rl li i{position:absolute;left:0;top:10px;width:30px;height:22px;border-radius:3px;box-sizing:border-box}
+#side .fs{display:block;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#0b2f6b;color:#fff;font-weight:700;text-decoration:none;text-align:center}
+#side .lg div{margin:4px 0}#side .lg i{display:inline-block;width:14px;height:14px;border-radius:2px;margin:0 8px -2px 0;vertical-align:baseline}
+#side .disc{margin-top:18px;padding:12px 14px;border-radius:10px;background:#fff6dc;border:1px solid #e8cf86;font-size:13px;color:#4a3d12}
+#side .disc b{color:#3a2f0a}
+#side .x{position:absolute;top:10px;right:12px;border:0;background:#eef2f5;border-radius:8px;font:700 14px system-ui,sans-serif;padding:6px 10px;color:#0d2b3a}
+.key .kh{display:block;font-size:13px;margin-bottom:4px}
+.key a.more{display:block;margin-top:6px;padding:7px 10px;border-radius:8px;background:#0b2f6b;color:#fff;font-size:13px;font-weight:700;text-align:center;text-decoration:none}
+body.side-open #side{display:block;width:auto;left:0}
+@media (min-width:900px){
+  #side{display:block}#side .x{display:none}
+  #map{right:360px}#bar{right:360px}.back{right:370px}.key{display:none}
+}
+/* owner 20 Dec 2026: one hand on a boat: 44 px tap targets, a full-screen rules panel with a big way back */
+#try{min-height:44px;font-size:15px;padding:8px 14px}#go{min-height:48px}
+.key a.more{min-height:40px;box-sizing:border-box;display:flex!important;align-items:center;justify-content:center;font-size:14px!important}
+.back{padding:9px 12px;font-size:14px}
+#side .back2{display:none;position:sticky;bottom:-24px;margin:18px -20px -24px;padding:14px;border:0;width:calc(100% + 40px);background:#0d2b3a;color:#fff;font:700 17px system-ui,sans-serif}
+body.side-open #side .back2{display:block}
+body.side-open #side .x{min-height:40px;padding:8px 14px;font-size:15px}
+@media (max-width:899px){#side{font-size:15px}#side ol li b{font-size:16px}}
 </style></head><body>
 <div id="map"></div>
 <a href="./" class="back">Diver map</a>
-<div class="key"><i style="background:#8dff2e;border:2px solid #fff;box-shadow:0 0 0 1.5px #000"></i>Seagrass &nbsp; <i style="background:repeating-linear-gradient(90deg,#fff 0 6px,transparent 6px 9px);height:4px;width:18px;margin-bottom:3px;outline:2px solid #333"></i>8 m at mid tide<br><i style="background:rgba(255,120,0,.35);border:2px dashed #e65100"></i>Swimmers: stay 60 m clear<br><a class="rule" href="https://www.nsw.gov.au/sites/default/files/noindex/2025-01/boating-in-cabbage-tree-bay-factsheet.pdf" target="_blank" rel="noopener">NSW anchoring rules &rarr;</a></div>
-<div id="bar" class="unk"><div id="msg">Where is your boat?<span id="sub">Tap "Find me", or "Try it" to drag a test boat around the bay. Your position stays on your phone.</span></div><div class="btns"><button id="try">Try it</button><button id="go">Find me</button></div></div>
+<div class="key"><b class="kh">NSW anchoring rules</b><i style="background:#8dff2e;border:2px solid #fff;box-shadow:0 0 0 1.5px #000"></i>Seagrass &nbsp; <i style="background:repeating-linear-gradient(90deg,#fff 0 6px,transparent 6px 9px);height:4px;width:18px;margin-bottom:3px;outline:2px solid #333"></i>8 m at mid tide<br><i style="background:rgba(255,120,0,.35);border:2px dashed #e65100"></i>Swimmers: stay 60 m clear<br><a class="more" href="#" id="sideO">All rules &amp; disclaimer</a></div>
+<aside id="side" aria-label="NSW anchoring rules and disclaimer">
+<button class="x" id="sideX">Close</button>
+<h2>The anchoring rules, on the map</h2>
+<p class="lede">This map draws the NSW rules for boats on the water, so you can see where they apply. Each rule below is a line or shape on the map.</p>
+<ol class="rl">
+<li><i style="background:repeating-linear-gradient(90deg,#fff 0 7px,transparent 7px 11px) center/100% 4px no-repeat,#2a3a46;height:10px;margin-top:6px;border-radius:5px"></i><b>Anchor in more than 8 m of water at mid tide</b>The white dashed line is 8 m at mid tide. Anchor on its seaward side.</li>
+<li><i style="background:rgba(255,120,0,.35);border:2px dashed #e65100"></i><b>Keep 60 m from people in the water</b>The orange zone covers the swim between South Steyne and Shelly Beach and 60 m around it. Don't anchor in it.</li>
+<li><i style="background:rgba(255,120,0,.35);border:2px dashed #e65100"></i><b>Under 6 knots within 60 m of people</b>Slow down inside the orange zone, and near any snorkeller or diver.</li>
+<li><i style="background:#8dff2e;border:2px solid #fff;box-shadow:0 0 0 1.5px #000"></i><b>Keep anchors and chain off the seagrass</b>The bright green patches are seagrass, which the 8 m rule protects. A chain swings, so the bar warns you within 40 m.</li>
+<li><i style="background:repeating-linear-gradient(90deg,#ff3dc8 0 3px,transparent 3px 8px);height:5px;margin-top:11px"></i><b>Inside the aquatic reserve</b>The pink dotted line is the reserve boundary. These rules apply inside it.</li>
+</ol>
+<a class="fs" href="https://www.nsw.gov.au/sites/default/files/noindex/2025-01/boating-in-cabbage-tree-bay-factsheet.pdf" target="_blank" rel="noopener">Read the NSW factsheet: Boating in Cabbage Tree Bay &rarr;</a>
+<div class="disc" style="margin-top:18px"><b>An independent guide.</b> This map is made by VIZ, not by the NSW Government, Transport for NSW or Northern Beaches Council. It has been made to the best of our ability, but no responsibility is taken for its accuracy or for any decision made with it. It is not for navigation: the skipper decides where to anchor, and the official rules and signs always come first.<br><br>Seagrass surveyed on 15 Dec 2026. Depths from the NSW 2018 LiDAR survey. GPS is only accurate to a few metres.</div>
+<button class="back2" id="sideB">Back to the map</button>
+</aside>
+<div id="bar" class="unk"><div id="msg">NSW anchoring rules, on the map<span id="sub">Anchor past the white line, off the green seagrass, out of the orange swimmers' zone. Tap "Find me" to check your spot.</span></div><div class="btns"><button id="try">Try it</button><button id="go">Find me</button></div></div>
 <script>
 const map=L.map('map',{maxZoom:21}).setView([-33.7992,151.2955],18);
 map.attributionControl.setPrefix(false);
@@ -129,13 +175,18 @@ function judge(lo,la,ac){
   else{bar.className='clear';m.innerHTML=`${Math.round(r.d)} m from seagrass<span id="sub">${ac}</span>`}}
 document.getElementById('try').onclick=()=>{const b=document.getElementById('try');
   if(SIM){map.removeLayer(SIM);SIM=null;b.textContent='Try it';const m=document.getElementById('msg');document.getElementById('bar').className='unk';
-    m.innerHTML='Where is your boat?<span id="sub">Tap "Find me", or "Try it" to drag a test boat around the bay.</span>';if(me){const p=me.getLatLng();judge(p.lng,p.lat,'GPS position')}return}
+    m.innerHTML='NSW anchoring rules, on the map<span id="sub">Anchor past the white line, off the green seagrass, out of the orange swimmers\' zone. Tap "Find me" to check your spot.</span>';if(me){const p=me.getLatLng();judge(p.lng,p.lat,'GPS position')}return}
   const st=[-33.7984,151.2950];   // deep water just off the 8 m line, with the zone and the seagrass in view
   SIM=L.marker(st,{draggable:true,autoPan:true,zIndexOffset:2000,icon:L.divIcon({className:'',iconSize:null,html:'<div class="simb">&#x1F6A4;</div>'})}).addTo(map)
     .bindTooltip('Drag me',{permanent:true,direction:'top',offset:[0,-20]});
   const go=()=>{const p=SIM.getLatLng();judge(p.lng,p.lat,'Test boat: drag it around.')};
   SIM.on('drag',go).once('dragstart',()=>SIM.closeTooltip());
   map.setView([-33.7991,151.2950],17);go();b.textContent='Stop test'};
+// owner 20 Dec 2026: the rules panel opens over the map on a phone; on a wide screen it is always beside the map
+document.getElementById('sideO').onclick=e=>{e.preventDefault();document.body.classList.add('side-open')};
+document.getElementById('sideX').onclick=document.getElementById('sideB').onclick=()=>document.body.classList.remove('side-open');
+const fitBar=()=>{document.getElementById('map').style.bottom=document.getElementById('bar').offsetHeight+'px';map.invalidateSize()};
+new ResizeObserver(fitBar).observe(document.getElementById('bar'));addEventListener('resize',fitBar);
 document.getElementById('go').onclick=()=>{
   if(SIM)document.getElementById('try').click();   // the real position takes over from the test boat
   if(!navigator.geolocation){document.getElementById('msg').textContent='This phone cannot share its position';return}
