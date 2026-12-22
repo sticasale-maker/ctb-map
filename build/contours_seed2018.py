@@ -1,10 +1,14 @@
 # Depth contours from the NSW 2018 marine LiDAR (SEED), chart datum.
 # owner 19 Dec 2026: smoother lines, every 1 m, so the map can offer 1, 2 or 5 m intervals.
-# Input dem_cal.npy (1050x1200, ~1 m cells, AHD) comes from seed_depth_calib.py.
-import json,sys,numpy as np,cv2
+# Input: the 1 m calibrated decode (AHD) and its box. 22 Dec 2026: the union box (old map + east/south extension) from
+# build/eastext/e1_depth.py, square pixels: dem_cal_union.npy + dem_cal_union.json (W E S N). The old 17 Dec input
+# (seed_depth_calib.py) was mis-registered north-south (ArcGIS widened its bbox), so it is not used any more.
+import json,sys,os,numpy as np,cv2
 import contourpy
-SRC=sys.argv[1] if len(sys.argv)>1 else 'dem_cal.npy'
-dep=np.load(SRC); W,E,So,N=151.2890,151.3020,-33.8030,-33.7935; h,w=dep.shape
+SRC=sys.argv[1] if len(sys.argv)>1 else 'dem_cal_union.npy'
+BX=json.load(open(os.path.splitext(SRC)[0]+'.json'))
+dep=np.load(SRC); W,E,So,N=BX['W'],BX['E'],BX['S'],BX['N']; h,w=dep.shape
+OUT=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'data','contours_seed2018.geojson')
 cd=-dep-0.925; ok=np.isfinite(cd)
 v=np.where(ok,cd,0).astype(np.float32); m=ok.astype(np.float32)
 s=7.0   # was 4: the depths are decoded from a colour ramp, so the grid steps; a wider blur takes the stairs out
@@ -26,12 +30,12 @@ def chaikin(p,n=3):
     return p
 F=[]
 GEN=contourpy.contour_generator(z=np.ma.masked_invalid(z),line_type='Separate')
-for lv in range(1,22):
+for lv in range(1,36):   # 22 Dec 2026: the extension reaches ~33 m off North Head
     for c in GEN.lines(lv):
         if len(c)<50: continue
         p=along(c.astype(np.float64))
         ap=cv2.approxPolyDP(p.astype(np.float32).reshape(-1,1,2),0.35,False)[:,0]
         ll=[[round(float(W+(x+.5)/w*(E-W)),6),round(float(N-(y+.5)/h*(N-So)),6)] for x,y in ap]
         F.append({'type':'Feature','geometry':{'type':'LineString','coordinates':ll},'properties':{'depth':lv}})
-json.dump({'type':'FeatureCollection','note':'Depth contours every 1 m, metres below chart datum (zero tide = AHD - 0.925 m), from NSW Marine LiDAR Topo-Bathy 2018 (NSW DCCEEW, SEED, CC BY), smoothed','features':F},open('C:/Users/stica/repos/ctb-map/data/contours_seed2018.geojson','w'),separators=(',',':'))
+json.dump({'type':'FeatureCollection','note':'Depth contours every 1 m, metres below chart datum (zero tide = AHD - 0.925 m), from NSW Marine LiDAR Topo-Bathy 2018 (NSW DCCEEW, SEED, CC BY), smoothed','features':F},open(OUT,'w'),separators=(',',':'))
 print(len(F),'lines', sorted(set(f['properties']['depth'] for f in F)))
