@@ -9,7 +9,8 @@
 import json,numpy as np,cv2,sys
 from scipy import ndimage as nd
 sys.path.insert(0, r"C:\Users\stica"); import heavyq; heavyq.hold("ctb east ext")
-B=json.load(open('east_bounds.json')); T=json.load(open('tex_bounds.json')); RES=B['res']; KX,KY=92505.2,110574.0
+NAME=sys.argv[1] if len(sys.argv)>1 else 'east'
+B=json.load(open(NAME+'_bounds.json')); T=json.load(open('tex_bounds.json')); RES=B['res']; KX,KY=92505.2,110574.0
 Wp=round((B['E']-B['W'])*KX/RES); Hp=round((B['N']-B['S'])*KY/RES)
 G=json.load(open('lf_union.geojson')); REEFK={'Reefs','Peaks','Scarps','Depressions and channels Rugose'}
 M=np.zeros((Hp,Wp),np.uint8)
@@ -20,33 +21,46 @@ for f in G['features']:
         rings=[np.round(np.c_[(np.array(r)[:,0]-B['W'])*KX/RES,(B['N']-np.array(r)[:,1])*KY/RES]*4).astype(np.int32) for r in pl]
         cv2.fillPoly(M,rings[:1],1,shift=2)
         for r in rings[1:]: cv2.fillPoly(M,[r],0,shift=2)
-LAND=np.load('east_land.npy')
-def noise(scale_m,oct=3,seed=0):
-    r=np.random.default_rng(seed); out=np.zeros((Hp,Wp),np.float32); amp=1; tot=0; s=scale_m/RES
-    for o in range(oct):
-        ss=max(2,int(s/(2**o))); h,w=Hp//ss+3,Wp//ss+3
-        out+=amp*cv2.resize(r.random((h,w)).astype(np.float32),(w*ss,h*ss),interpolation=cv2.INTER_CUBIC)[:Hp,:Wp]; tot+=amp; amp*=0.5
-    return out/tot
+LAND=np.load(NAME+'_land.npy')
+if NAME=='south':
+    _A=np.load('south_aerial.npy').astype(np.float32); _s=cv2.GaussianBlur(_A,(0,0),2.5); del _A
+    _w=((_s[...,2]-_s[...,0])>12)&(_s[...,2]>0.8*_s[...,1])&(_s[...,1]>55); del _s
+    _l,_=nd.label(cv2.morphologyEx(_w.astype(np.uint8),cv2.MORPH_OPEN,np.ones((9,9),np.uint8))); _id=_l[Hp-20,20]
+    if _id: LAND&=~nd.binary_fill_holes(_l==_id)     # harbour water as e5_sea.py
+# round 3: the threshold noise lives on the global z20 pixel lattice, so the east box and the south band agree where they meet
+from reeftex import _noise
+def gnoise():
+    out=np.zeros((Hp,Wp),np.float32); n=2**20*256
+    gx=((B['W']+(np.arange(Wp)+0.5)*RES/KX)+180)/360*n
+    for y0 in range(0,Hp,512):
+        y1=min(Hp,y0+512); la=B['N']-(np.arange(y0,y1)+0.5)*RES/KY
+        gy=(1-np.arcsinh(np.tan(np.radians(la)))/np.pi)/2*n
+        GX,GY=np.meshgrid(gx,gy)
+        out[y0:y1]=0.5*_noise(GX,GY,141,40.0)+0.3*_noise(GX,GY,142,20.0)+0.2*_noise(GX,GY,143,10.0)
+    return out
 sc=cv2.GaussianBlur(M.astype(np.float32),(0,0),2.5/RES)    # the polygons step in ~5 m stairs: 2.5 m rounds them off
-nz=noise(5,3,41)-0.5
+nz=gnoise()-0.5
 R=(sc>0.5+0.24*nz)&~LAND
 R=nd.binary_fill_holes(R) if False else R
 lab,k=nd.label(~R); sz=nd.sum(~R,lab,range(1,k+1)); R|=np.isin(lab,1+np.where(sz<375)[0])&~LAND      # sand holes < 15 m2 (round 2: they read as light spots)
 lab,k=nd.label(R); sz=nd.sum(R,lab,range(1,k+1)); R&=~np.isin(lab,1+np.where(sz<100)[0])            # specks < 4 m2
 LON=B['W']+(np.arange(Wp)+0.5)*RES/KX
 LAT=B['N']-(np.arange(Hp)+0.5)*RES/KY
-R&=(LON>=T['E'])[None,:]|(LAT<T['S'])[:,None]      # outside the old box only
+BAND=15.0     # round 3: the east reef also runs 15 m inside the old box's east/south edges, where e6 crossfades it over the old map
+outside=(LON>=T['E'])[None,:]|(LAT<T['S'])[:,None]
+band=((LON>=T['E']-BAND/KX)[None,:]&(LAT>T['S'])[:,None])|((LAT<T['S']+BAND/KY)[:,None]&(LON>=B['W'])[None,:])
+R&=outside|(band if NAME=='east' else False)
 # edge honesty: how far did the resampled edge move from the polygons'?
 e_src=M.astype(bool)^nd.binary_erosion(M.astype(bool)); e_new=R^nd.binary_erosion(R)
-dist=nd.distance_transform_edt(~e_src)*RES; sel=e_new&(LON>=T['E']+5/KX)[None,:]&~nd.binary_dilation(LAND,iterations=10)
+dist=nd.distance_transform_edt(~e_src)*RES; sel=e_new&outside&~nd.binary_dilation(LAND,iterations=10)
 print('resampled edge vs SEED polygon edge: median %.2f m, p95 %.2f m, max %.2f m'%(np.median(dist[sel]),np.percentile(dist[sel],95),dist[sel].max()))
 dc=np.where(R,nd.distance_transform_edt(R),-nd.distance_transform_edt(~R))*RES
 A=np.clip(0.5+dc/2.0,0,1).astype(np.float32); A[LAND]=0
-np.save('east_reefA.npy',A.astype(np.float16))
-water=~LAND&(LON>=T['E'])[None,:]
-print('east reef cover of water %.2f (SEED polygons %.2f)'%(R[water].mean(),M.astype(bool)[water].mean()))
+np.save(NAME+'_reefA.npy',A.astype(np.float16))
+water=~LAND&outside
+print(NAME,'reef cover of water %.2f (SEED polygons %.2f)'%(R[water].mean(),M.astype(bool)[water].mean()))
 # before/after crop: 150 x 100 m of reef edges mid-box
-y0,x0=2450,1750; c=(slice(y0,y0+500),slice(x0,x0+750))
+y0,x0=(2450,1750) if NAME=='east' else (0,4500); c=(slice(y0,y0+500),slice(x0,x0+750))
 bef=np.dstack([M[c]*200+30]*3).astype(np.uint8); bef[LAND[c]]=(90,70,40)
 aft=np.dstack([(A[c]*200+30)]*3).astype(np.uint8); aft[LAND[c]]=(90,70,40)
-cv2.imwrite('v_reef_before_after.jpg',np.hstack([bef,np.full((500,8,3),255,np.uint8),aft]))
+cv2.imwrite('v_reef_before_after_%s.jpg'%NAME,np.hstack([bef,np.full((500,8,3),255,np.uint8),aft]))

@@ -13,7 +13,9 @@ sys.path.insert(0, r"C:\Users\stica"); import heavyq; heavyq.hold("ctb east ext"
 from reeftex import _noise,tex
 Image.MAX_IMAGE_PIXELS=None
 KX,KY=92505.2,110574.0; OUT=r'C:/Users/stica/repos/ctb-map/tiles/'
-T=json.load(open('tex_bounds.json')); EDGE_M=float(os.environ.get('EDGE_M','15'))  # round 2: mirrored old reef over the first 15 m past tex.E breaks the straight line
+T=json.load(open('tex_bounds.json')); EDGE_M=float(os.environ.get('EDGE_M','0'))   # round 3: the mirror read as a kaleidoscope; replaced by the 15 m crossfade below (BAND_M)
+BAND_M=15.0     # round 3: east_seabed (sand + SEED reef) runs 15 m inside the old box's east/south edges and fades in with noise;
+                # bake/index.html draw it ABOVE the old reef layers, so the old map hands over to it with no straight line
 SEAM_M=40.0     # round 2: where the old map is plain water at tex.E, the SEED reef fades in over 40 m
 GAP_T=0.78      # round 2: fewer sand gaps between clumps (s17 used 0.66)
 SAND_IN_REEF=0.45   # round 2: sand inside the reef envelope is pulled this far toward the reef tone (no light blobs)
@@ -30,7 +32,10 @@ def tiles_of(B,img,z):
             lon=px/n*360-180; lat=np.degrees(np.arctan(np.sinh(np.pi*(1-2*py/n))))
             mx=((lon-B['W'])*KX/RES/g-0.5).astype(np.float32); my=((B['N']-lat)*KY/RES/g-0.5).astype(np.float32)
             MX,MY=np.meshgrid(mx,my)
-            yield X,Y,cv2.remap(src,MX,MY,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT,borderValue=0),lon,lat
+            t=cv2.remap(src,MX,MY,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)        # round 3: colour runs to the edge (no dark fringe)
+            if t.ndim==3 and t.shape[2]==4:
+                t[...,3]=cv2.remap(np.ascontiguousarray(src[...,3]),MX,MY,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT,borderValue=0)
+            yield X,Y,t,lon,lat
 def save(name,z,X,Y,t):
     d=OUT+'%s/%d/%d'%(name,z,X); os.makedirs(d,exist_ok=True); Image.fromarray(t).save('%s/%d.webp'%(d,Y),quality=80,method=4)
 def rd(p):
@@ -87,14 +92,19 @@ def run(NAME):
     else: P=np.asarray(Image.open(NAME+'_painted.jpg').convert('RGBA')).copy()
     cnt=0
     for z in (ZOOMS if P is not None else []):
-        if z==ZOOMS[0]: P[...,3]=(255*np.maximum(ax[None,:],south_of[:,None])).astype(np.uint8)
+        if z==ZOOMS[0]:
+            # round 3: in the 5 m the south band overlaps, only the south band fades north (two equal fades stacked made a box)
+            # round 3: across the 5 m the south band overlaps, the east box ramps in linearly over it (no step at either edge)
+            ov=np.clip((LON-B['W'])/(json.load(open('south_bounds.json'))['E']-B['W']),0,1).astype(np.float32)
+            sx2=south_of[:,None]*ov[None,:] if NAME=='east' else south_of[:,None]
+            P[...,3]=(255*np.maximum(ax[None,:],sx2)).astype(np.uint8)
         for X,Y,t,lon,lat in tiles_of(B,P,z):
             if t[...,3].max()==0: continue
             save(NAME+'_painted',z,X,Y,t); cnt+=1
     print(NAME+'_painted',cnt,'tiles',flush=True); del P
     S=np.asarray(Image.open(NAME+'_seabed.png').convert('RGBA')).copy()
-    RA=np.load('east_reefA.npy').astype(np.float32) if NAME=='east' and os.path.exists('east_reefA.npy') else None
-    if RA is not None:
+    RA=np.load(NAME+'_reefA.npy').astype(np.float32) if os.path.exists(NAME+'_reefA.npy') else None
+    if RA is not None and NAME=='east':
         # old reef presence along tex.E, per row (old reef layers' alpha 2-6 m inside the edge at z18, smoothed 5 m along it)
         z=18; n=2**z; e=np.zeros(Hp,np.float32); cache={}
         gx=[(T['E']-k/KX+180)/360*n*256 for k in (2,3,4,5,6)]
@@ -110,14 +120,21 @@ def run(NAME):
                     if t_ is not None: v=max(v,t_[int(gy-Y*256),int(x-X*256),3]/255)
             e[i]=v
         from scipy.ndimage import gaussian_filter1d as gf
+        e[LAT<=T['S']]=1                       # round 3: no old map west of the rows below tex.S; smoothed with the rest, so no step at tex.S
         e=np.clip(gf(e,5/RES)*1.3,0,1)
         dE=np.clip((LON-T['E'])*KX,0,None); r_=np.clip(dE/SEAM_M,0,1); ramp=r_*r_*(3-2*r_)
         mult=e[:,None]+(1-e[:,None])*ramp[None,:]
-        mult[LAT<=T['S']]=1
         RA*=mult; del mult
         print('seam: rows with old reef at tex.E %.0f%%'%(100*(e[LAT>T['S']]>0.5).mean()),flush=True)
     southS=np.clip((T['S']+9/KY-LAT)/(6/KY),0,1).astype(np.float32)               # south: 0 9 m north of tex.S, 1 at 3 m
-    S[...,3]=(S[...,3]*np.maximum(sx_[None,:],southS[:,None])).astype(np.uint8)
+    if NAME=='east':
+        inE=np.clip((T['E']-LON)*KX,0,None)[None,:]; inS=np.clip((LAT-T['S'])*KY,0,None)[:,None]
+        inside=(LON<T['E'])[None,:]&(LAT>T['S'])[:,None]
+        BR=np.where(inside,np.clip(1-np.minimum(np.broadcast_to(inE,inside.shape),np.broadcast_to(inS,inside.shape))/BAND_M,0,1),1).astype(np.float32)
+        ov=np.clip((LON-B['W'])/(json.load(open('south_bounds.json'))['E']-B['W']),0,1).astype(np.float32)
+        S[...,3]=(S[...,3]*BR*(1-southS[:,None]*(1-ov[None,:]))).astype(np.uint8)   # round 3: same ramp over the south band's overlap
+    else:
+        BR=None; S[...,3]=(S[...,3]*southS[:,None]).astype(np.uint8)
     cnt=0; cr=0
     for z in ZOOMS:
         if RA is not None:
@@ -144,6 +161,19 @@ def run(NAME):
                     tf=t.astype(np.float32); oa=tf[...,3]/255; al=na+oa*(1-na)
                     tf[...,:3]=(tt[...,:3]*na[...,None]+tf[...,:3]*(oa*(1-na))[...,None])/np.maximum(al,1e-4)[...,None]; tf[...,3]=al*255
                     t=np.clip(np.round(tf),0,255).astype(np.uint8); cr+=1
+            if BR is not None:
+                n_=2**z; g_=max(1.0,(156543.03*m.cos(m.radians((B['N']+B['S'])/2))/n_)/RES); g_=1 if g_<1.5 else g_
+                MX,MY=np.meshgrid(((lon-B['W'])*KX/RES/g_-0.5).astype(np.float32),((B['N']-lat)*KY/RES/g_-0.5).astype(np.float32))
+                BRz=BR if g_==1 else cv2.resize(BR,(int(Wp/g_),int(Hp/g_)),interpolation=cv2.INTER_AREA)
+                br=cv2.remap(BRz,MX,MY,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+                if br.min()<1:
+                    sc_=2**(20-z); GX,GY=np.meshgrid((X*256+np.arange(256)+0.5)*sc_,(Y*256+np.arange(256)+0.5)*sc_)
+                    nz=0.6*_noise(GX,GY,151,60.0)+0.4*_noise(GX,GY,152,16.0)
+                    k_=np.clip((br-0.15-0.7*nz)/0.2,0,1)*(br>0)
+                    os_=rd('seabed/%d/%d/%d.webp'%(z,X,Y))                    # old map's own water mask: never over its land
+                    if os_ is not None:   # never over the old map's land, except in the last 8 m, where the coastline hands over to OSM's
+                        k_=np.where(br<0.9,k_*np.maximum(os_[...,3]/255,np.clip((br-7/15)/(8/15),0,1)**2),k_)
+                    t=t.copy(); t[...,3]=(t[...,3]*k_).astype(np.uint8)
             if NAME=='east' and EDGE_M>0:
                 r=mirror_reef(z,X,Y,lon,lat)
                 if r is not None:
