@@ -60,6 +60,7 @@ body:not(.z18) .minz18{display:none}   /* owner 18 Dec 2026: black all round, no
 .measuring #map,.measuring .leaflet-container{cursor:crosshair}
 .poo.small img{filter:drop-shadow(0 0 1.5px #fff6d8) drop-shadow(0 0 1px #fff6d8)}
 .hleg{margin:2px 0 6px 22px;font-size:12px;line-height:1.5}.hleg span{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-2px;border:1px solid rgba(0,0,0,.25)}
+.lbl.desc{font-style:normal;font-weight:500;font-size:11px;letter-spacing:.3px}
 .lbl.hab{font-style:italic;font-weight:600;font-size:11px;opacity:.95}
 .mini img{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px rgba(255,255,255,.85)) drop-shadow(0 2px 4px rgba(0,0,0,.5))}   /* owner 18 Dec 2026: stronger white halo so the pictures stand off the background */
 /* additions 18 Dec 2026 */
@@ -207,7 +208,7 @@ const sfwApply=()=>{sfwM.forEach(([m,n,pop])=>{m.setTooltipContent(dn(n));m.setP
 const ico=(c,s=14,shape='circle')=>L.divIcon({className:'',iconSize:[s,s],html:shape==='x'
  ?`<svg width="${s}" height="${s}" viewBox="0 0 10 10"><path d="M1 1L9 9M9 1L1 9" stroke="#000" stroke-width="3.4"/><path d="M1 1L9 9M9 1L1 9" stroke="${c}" stroke-width="2"/></svg>`
  :`<div style="width:${s}px;height:${s}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 0 3px #000;box-sizing:border-box"></div>`});
-Promise.all(['data/zones.geojson','data/points.geojson?v=22dec','data/survey2026.geojson','data/pocillopora_detail.geojson','data/contours_seed2018.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([Z,P,S,PD,CT])=>{
+Promise.all(['data/zones.geojson','data/points.geojson?v=22dec2','data/survey2026.geojson','data/pocillopora_detail.geojson','data/contours_seed2018.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([Z,P,S,PD,CT])=>{
   const zf=k=>({type:'FeatureCollection',features:Z.features.filter(f=>f.properties.layer===k)});
   const pf=k=>({type:'FeatureCollection',features:P.features.filter(f=>f.properties.layer===k)});
   add('seabed','Sand and depth',tex.seabed,'#c9b98c');
@@ -218,6 +219,9 @@ Promise.all(['data/zones.geojson','data/points.geojson?v=22dec','data/survey2026
   add('seabed','Reef fringe (sand and rocks)',tex.fringe,'#b6ae8e');
   add('survey','Seagrass (density)',tex.seagrass,'#2f6b35');
   syncFlat();
+  // owner 22 Dec 2026: 'Barren boulders' describes the bottom, it is not a place name: small lower-case label that follows its seabed switch
+  {const g=L.layerGroup(pf('desc').features.map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'',iconSize:[0,0]}),interactive:false}).bindTooltip(f.properties.name.toLowerCase(),{permanent:true,direction:'center',className:'lbl desc'}))),
+    i=texIn.find(([,l])=>l===tex.boulders)[0],f=()=>i.checked?g.addTo(map):map.removeLayer(g);i.addEventListener('change',f);f();}
   const dep=L.layerGroup(S.features.filter(f=>f.properties.layer==='depths2026').map(f=>{
     const [lo,la]=f.geometry.coordinates;return L.circleMarker([la,lo],{radius:2,weight:0,fillColor:'#05324a',fillOpacity:.8}).bindTooltip(f.properties.depth.toFixed(1),{permanent:true,direction:'right',className:'dep',offset:[2,0]})}));
   add('survey','Depths measured Dec 2026',dep,'#05324a',false);
