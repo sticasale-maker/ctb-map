@@ -17,6 +17,8 @@ curl -s "https://mapprod2.environment.nsw.gov.au/arcgis/rest/services/Coastal_Ma
 python e8_reefsrc.py               # report only: landforms vs LiDAR roughness against the old map's drawn reef
 python e9_reef.py                  # -> east_reefA.npy
 cp /c/Users/stica/repos/ctb-map/build/westext/reeftex.py .
+python e3c_southsurf.py            # surf out of the south band's north-east corner
+python e10_tint_rebuild.py         # old uwtint, west_uwtint (+ s21) and west_seabed on the corrected depth grid (once per grid change)
 python e5_sea.py east
 python e5_sea.py south
 rm -rf /c/Users/stica/repos/ctb-map/tiles/{east,south}_{painted,seabed,uwtint}

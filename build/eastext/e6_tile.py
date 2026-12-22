@@ -13,7 +13,10 @@ sys.path.insert(0, r"C:\Users\stica"); import heavyq; heavyq.hold("ctb east ext"
 from reeftex import _noise,tex
 Image.MAX_IMAGE_PIXELS=None
 KX,KY=92505.2,110574.0; OUT=r'C:/Users/stica/repos/ctb-map/tiles/'
-T=json.load(open('tex_bounds.json')); EDGE_M=float(os.environ.get('EDGE_M','0'))   # mirror continuation off since the SEED reef (e9) continues the old reef itself
+T=json.load(open('tex_bounds.json')); EDGE_M=float(os.environ.get('EDGE_M','15'))  # round 2: mirrored old reef over the first 15 m past tex.E breaks the straight line
+SEAM_M=40.0     # round 2: where the old map is plain water at tex.E, the SEED reef fades in over 40 m
+GAP_T=0.78      # round 2: fewer sand gaps between clumps (s17 used 0.66)
+SAND_IN_REEF=0.45   # round 2: sand inside the reef envelope is pulled this far toward the reef tone (no light blobs)
 ZOOMS=range(15,21)
 def tx(lon,n): return (lon+180)/360*n
 def ty(lat,n): return (1-m.asinh(m.tan(m.radians(lat)))/m.pi)/2*n
@@ -59,6 +62,17 @@ def mirror_reef(z,X,Y,lon,lat):
     GX,GY=GXp*sc,GYp*sc; nz=0.7*_noise(GX,GY,91,24.0)+0.3*_noise(GX,GY,92,8.0)
     f=np.clip(1-dd/EDGE_M,0,1)*zone
     out[...,3]*=np.clip((f-(0.1+0.8*nz))/0.08+0.5,0,1)*zone; return out
+REPO='C:/Users/stica/repos/ctb-map/'
+DJ=json.load(open(REPO+'data/depth_seed2018.json')); _DP=cv2.imread(REPO+'data/depth_seed2018.png',0)
+from scipy import ndimage as _nd
+_i=_nd.distance_transform_edt(_DP==255,return_distances=False,return_indices=True)
+DSM=cv2.GaussianBlur(_DP[_i[0],_i[1]].astype(np.float32)*0.1,(0,0),5.5)
+DFA,DFB=0.0564,-0.1772      # depthfield = a*m + b, fitted on the old map's east edge in e5_sea.py
+WC=np.array([24,96,128],np.float32)
+def kdepth(lon,lat):
+    MX,MY=np.meshgrid(((lon-DJ['W'])/(DJ['E']-DJ['W'])*DJ['w']-0.5).astype(np.float32),((DJ['N']-lat)/(DJ['N']-DJ['S'])*DJ['h']-0.5).astype(np.float32))
+    D=np.clip(DFA*cv2.remap(DSM,MX,MY,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)+DFB,0,1)
+    return (0.10+0.55*D+0.05)[...,None]
 def run(NAME):
     B=json.load(open(NAME+'_bounds.json')); RES=B['res']
     Hp=round((B['N']-B['S'])*KY/RES); Wp=round((B['E']-B['W'])*KX/RES)
@@ -69,16 +83,39 @@ def run(NAME):
         sx_=np.clip((LON-(T['E']-12/KX))/(7/KX),0,1).astype(np.float32)
     else:
         ax=np.zeros(Wp,np.float32); sx_=np.zeros(Wp,np.float32)
-    P=np.asarray(Image.open(NAME+'_painted.jpg').convert('RGBA')).copy()
-    P[...,3]=(255*np.maximum(ax[None,:],south_of[:,None])).astype(np.uint8)
+    if os.environ.get('SEABED_ONLY'): P=None
+    else: P=np.asarray(Image.open(NAME+'_painted.jpg').convert('RGBA')).copy()
     cnt=0
-    for z in ZOOMS:
+    for z in (ZOOMS if P is not None else []):
+        if z==ZOOMS[0]: P[...,3]=(255*np.maximum(ax[None,:],south_of[:,None])).astype(np.uint8)
         for X,Y,t,lon,lat in tiles_of(B,P,z):
             if t[...,3].max()==0: continue
             save(NAME+'_painted',z,X,Y,t); cnt+=1
     print(NAME+'_painted',cnt,'tiles',flush=True); del P
     S=np.asarray(Image.open(NAME+'_seabed.png').convert('RGBA')).copy()
     RA=np.load('east_reefA.npy').astype(np.float32) if NAME=='east' and os.path.exists('east_reefA.npy') else None
+    if RA is not None:
+        # old reef presence along tex.E, per row (old reef layers' alpha 2-6 m inside the edge at z18, smoothed 5 m along it)
+        z=18; n=2**z; e=np.zeros(Hp,np.float32); cache={}
+        gx=[(T['E']-k/KX+180)/360*n*256 for k in (2,3,4,5,6)]
+        for i,la in enumerate(LAT):
+            if la<=T['S']: continue
+            gy=(1-m.asinh(m.tan(m.radians(la)))/m.pi)/2*n*256; v=0
+            for x in gx:
+                X,Y=int(x//256),int(gy//256)
+                for L in OLDREEF:
+                    k_=(L,X,Y)
+                    if k_ not in cache: cache[k_]=rd('%s/%d/%d/%d.webp'%(L,z,X,Y))
+                    t_=cache[k_]
+                    if t_ is not None: v=max(v,t_[int(gy-Y*256),int(x-X*256),3]/255)
+            e[i]=v
+        from scipy.ndimage import gaussian_filter1d as gf
+        e=np.clip(gf(e,5/RES)*1.3,0,1)
+        dE=np.clip((LON-T['E'])*KX,0,None); r_=np.clip(dE/SEAM_M,0,1); ramp=r_*r_*(3-2*r_)
+        mult=e[:,None]+(1-e[:,None])*ramp[None,:]
+        mult[LAT<=T['S']]=1
+        RA*=mult; del mult
+        print('seam: rows with old reef at tex.E %.0f%%'%(100*(e[LAT>T['S']]>0.5).mean()),flush=True)
     southS=np.clip((T['S']+9/KY-LAT)/(6/KY),0,1).astype(np.float32)               # south: 0 9 m north of tex.S, 1 at 3 m
     S[...,3]=(S[...,3]*np.maximum(sx_[None,:],southS[:,None])).astype(np.uint8)
     cnt=0; cr=0
@@ -98,7 +135,11 @@ def run(NAME):
                     dL={15:10,16:9,17:8,18:7,19:6,20:6}[z]; mc=np.array([97,92,77],np.float32)
                     tt=tt.copy(); tt[...,:3]=np.clip(mc+(tt[...,:3]-mc)*1.15+dL,0,255)
                     ng=0.65*_noise(GX,GY,79,40.0)+0.35*_noise(GX,GY,80,16.0)
-                    a=a*np.clip((0.66-ng)/0.04+0.5,0,1)
+                    a=a*np.clip((GAP_T-ng)/0.04+0.5,0,1)
+                    env=cv2.GaussianBlur(cv2.remap(RAz,MX,MY,cv2.INTER_LINEAR,borderValue=0),(0,0),max(1.0,3.0/(0.2*sc*0.62)))
+                    kd=kdepth(lon,lat); tt[...,:3]=tt[...,:3]*(1-kd)+WC*kd          # round 2: reef darkens with depth like the old reef
+                    rt=(np.array([97,92,77],np.float32)+dL)*(1-kd)+WC*kd; kk=(SAND_IN_REEF*np.clip(env*1.5,0,1))[...,None]
+                    t=t.copy(); t[...,:3]=np.clip(t[...,:3]*(1-kk)+rt*kk,0,255).astype(np.uint8)
                     na=tt[...,3]/255*a*(t[...,3]/255.0)
                     tf=t.astype(np.float32); oa=tf[...,3]/255; al=na+oa*(1-na)
                     tf[...,:3]=(tt[...,:3]*na[...,None]+tf[...,:3]*(oa*(1-na))[...,None])/np.maximum(al,1e-4)[...,None]; tf[...,3]=al*255

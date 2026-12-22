@@ -3,7 +3,7 @@
 # Plains and Smooth depressions are sand. Inside the old map this matches the drawn reef at IoU 0.73 (recall 0.97,
 # precision 0.75; e8_reefsrc.py). The polygons follow the 2 m LiDAR cells, so they are resampled, not drawn as is:
 # rasterised at 0.2 m, blurred (sigma 2.5 m: the polygons step in ~5 m stairs) into a continuous score, thresholded at 0.5 +- 0.12 of multi-scale noise
-# (edges curve and look organic; moves measured below), holes and specks under 4 m2 removed, then faded over 2 m; the tiler
+# (edges curve and look organic; moves measured below), sand holes under 15 m2 and reef specks under 4 m2 removed, then faded over 2 m; the tiler
 # breaks that fade into whole stones (as s17). Only outside the old box (east of tex.E, or south of tex.S) and never on land.
 # -> east_reefA.npy (float16 0..1 on the east grid), v_reef_before_after.jpg
 import json,numpy as np,cv2,sys
@@ -31,7 +31,7 @@ sc=cv2.GaussianBlur(M.astype(np.float32),(0,0),2.5/RES)    # the polygons step i
 nz=noise(5,3,41)-0.5
 R=(sc>0.5+0.24*nz)&~LAND
 R=nd.binary_fill_holes(R) if False else R
-lab,k=nd.label(~R); sz=nd.sum(~R,lab,range(1,k+1)); R|=np.isin(lab,1+np.where(sz<100)[0])&~LAND      # holes < 4 m2
+lab,k=nd.label(~R); sz=nd.sum(~R,lab,range(1,k+1)); R|=np.isin(lab,1+np.where(sz<375)[0])&~LAND      # sand holes < 15 m2 (round 2: they read as light spots)
 lab,k=nd.label(R); sz=nd.sum(R,lab,range(1,k+1)); R&=~np.isin(lab,1+np.where(sz<100)[0])            # specks < 4 m2
 LON=B['W']+(np.arange(Wp)+0.5)*RES/KX
 LAT=B['N']-(np.arange(Hp)+0.5)*RES/KY
