@@ -97,8 +97,8 @@ body.slate #slate{display:block;width:281mm;font:11px/1.3 system-ui,sans-serif;c
  <a class="boatlink" href="boat.html">On a boat? Check the seagrass &rarr;</a>
  <a class="boatlink rulestop" href="#">Reserve rules: what you can and can't do &rarr;</a>
  <h2>Background</h2>
- <label><input type="radio" name="bg" value="illus" checked> Illustrated</label>
- <label><input type="radio" name="bg" value="aerial"> NSW aerial photo</label>
+ <label><input type="radio" name="bg" value="illus"> Illustrated</label>
+ <label><input type="radio" name="bg" value="aerial" checked> NSW aerial photo</label>
  <label><input type="checkbox" id="y43on"> 1943 photo (drag the curtain)</label>
  <h2>Style</h2>
  <label><input type="radio" name="sty" value="nat"> Natural</label>
@@ -154,7 +154,7 @@ const grp=(...a)=>{const g=L.layerGroup(a);g.bringToBack=()=>{a.slice().reverse(
 const TB=(n,b)=>T(n,{bounds:[[b.S,b.W],[b.N,b.E]]}),TE=n=>TB('east_'+n,BOUNDS.east),TS=n=>TB('south_'+n,BOUNDS.south);
 const illus=grp(T('painted',{attribution:'Illustration from imagery © Spatial Services NSW and © OpenStreetMap contributors'}),TW('painted'),TS('painted'),TE('painted'));
 const tex={seabed:grp(T('seabed'),TW('seabed'),TS('seabed'),TE('seabed')),deepreef:T('deepreef'),kelp:T('kelp'),shore:T('shore'),fringe:T('fringe'),boulders:T('boulders'),seagrass:T('seagrass')};
-let bg=illus;   // syncFlat() puts it on the map unless the flat tiles stand in for it
+let bg=aerial;   // owner 22 Dec 2026: the aerial photo is the default background (the illustrated one has too many errors); syncFlat() puts it on the map unless the flat tiles stand in for it
 document.querySelectorAll('input[name=bg]').forEach(r=>r.onchange=()=>{map.removeLayer(bg);bg=(r.value==='aerial'?aerial:illus).addTo(map);bg.bringToBack();syncFlat();});
 // owner 18 Dec 2026: Underwater style = a depth tint over the seabed (2018 depths), under the lines and labels
 map.createPane('uw').style.zIndex=350;map.getPane('uw').style.pointerEvents='none';
