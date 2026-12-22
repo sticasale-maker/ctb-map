@@ -34,8 +34,9 @@ WW = max(WEST["W"], ALL["W"])
 
 # draw order: tilePane in the order index.html adds the layers, then the 'uw' pane above it
 BASE = [("painted", "tex"), ("west_painted", "west"), ("south_painted", "south"), ("east_painted", "east"),
-        ("seabed", "tex"), ("west_seabed", "west"), ("south_seabed", "south"), ("east_seabed", "east"),
-        ("kelp", "tex"), ("shore", "tex"), ("deepreef", "tex"), ("boulders", "tex"), ("fringe", "tex"), ("seagrass", "tex")]
+        ("seabed", "tex"), ("west_seabed", "west"), ("south_seabed", "south"),
+        ("kelp", "tex"), ("shore", "tex"), ("deepreef", "tex"), ("boulders", "tex"), ("fringe", "tex"), ("seagrass", "tex"),
+        ("east_seabed", "east")]   # round 3 (22 Dec 2026): east_seabed ABOVE the old reef layers: it crossfades over the old map's last 15 m
 TINT = [("uwtint", "tex"), ("west_uwtint", "westonly"), ("south_uwtint", "southonly"), ("east_uwtint", "eastonly")]
 ZOOMS = range(16, 21)
 LOWZ = [15]   # baked by 2x2 downsampling the flat tiles one zoom up (the old layers have no z15 of their own)

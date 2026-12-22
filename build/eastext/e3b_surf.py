@@ -6,8 +6,9 @@ from PIL import Image
 from scipy import ndimage as nd
 sys.path.insert(0, r"C:\Users\stica"); import heavyq; heavyq.hold("ctb east ext")
 Image.MAX_IMAGE_PIXELS=None; RES=0.2
-if not os.path.exists('east_painted_raw.jpg'): shutil.copy('east_painted.jpg','east_painted_raw.jpg')
-P=np.asarray(Image.open('east_painted_raw.jpg').convert('RGB')); A=np.load('east_aerial.npy'); LAND=np.load('east_land.npy')
+NAME=sys.argv[1] if len(sys.argv)>1 else 'east'      # round 3: south too (its NE corner); replaces e3c_southsurf.py
+if not os.path.exists(NAME+'_painted_raw.jpg'): shutil.copy(NAME+'_painted.jpg',NAME+'_painted_raw.jpg')
+P=np.asarray(Image.open(NAME+'_painted_raw.jpg').convert('RGB')); A=np.load(NAME+'_aerial.npy'); LAND=np.load(NAME+'_land.npy')
 s=cv2.GaussianBlur(A,(0,0),2.5).astype(np.int16); L=s.mean(2); sat=s.max(2)-s.min(2)
 white=(L>165)&(sat<60)&((s[...,0]-s[...,2])<12)                     # surf: bright, grey or blue-white, never sand-warm
 dsea=nd.distance_transform_edt(LAND)*RES                               # metres inland from the OSM sea
@@ -29,5 +30,5 @@ for _ in range(6):
 F=cv2.resize(F,(P.shape[1],P.shape[0]),interpolation=cv2.INTER_LINEAR)
 G=cv2.resize(got.astype(np.uint8),(P.shape[1],P.shape[0]),interpolation=cv2.INTER_NEAREST)>0   # far out at sea: left as is (under the opaque seabed)
 a=cv2.GaussianBlur((W&G).astype(np.float32),(0,0),2)[...,None]
-out=(P*(1-a)+F*a).astype(np.uint8); Image.fromarray(out).save('east_painted.jpg',quality=92)
-v=out[5600:7326,1000:4111]; Image.fromarray(v).resize((v.shape[1]//3,v.shape[0]//3)).save('v_surf.jpg')
+out=(P*(1-a)+F*a).astype(np.uint8); Image.fromarray(out).save(NAME+'_painted.jpg',quality=92)
+

@@ -11,13 +11,15 @@ python e2_fetch.py                 # boxes (east_bounds.json, south_bounds.json)
 python e3_painted.py east
 python e3_painted.py south
 python e4_land.py east
-python e3b_surf.py                 # surf out of the east illustrated base
+python e4_land.py south            # round 3: the south band's NE corner sea, seeded from the east box's sea
+python e3b_surf.py east            # surf out of the illustrated base
+python e3b_surf.py south
 # SEED Seabed Landforms for the union box (reef source for the east box)
 curl -s "https://mapprod2.environment.nsw.gov.au/arcgis/rest/services/Coastal_Marine/SeabedLandforms/MapServer/0/query" --data-urlencode "geometry=151.2885,-33.8095,151.3105,-33.7930" --data "geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&f=geojson" -o lf_union.geojson
-python e8_reefsrc.py               # report only: landforms vs LiDAR roughness against the old map's drawn reef
-python e9_reef.py                  # -> east_reefA.npy
 cp /c/Users/stica/repos/ctb-map/build/westext/reeftex.py .
-python e3c_southsurf.py            # surf out of the south band's north-east corner
+python e8_reefsrc.py               # report only: landforms vs LiDAR roughness against the old map's drawn reef
+python e9_reef.py east             # -> east_reefA.npy (also 15 m inside the old box for the crossfade)
+python e9_reef.py south            # -> south_reefA.npy
 python e10_tint_rebuild.py         # old uwtint, west_uwtint (+ s21) and west_seabed on the corrected depth grid (once per grid change)
 python e5_sea.py east
 python e5_sea.py south

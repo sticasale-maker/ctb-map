@@ -21,7 +21,8 @@ else:
     wat=cv2.morphologyEx(wat.astype(np.uint8),cv2.MORPH_OPEN,np.ones((9,9),np.uint8))
     lab,_=nd.label(wat); sid=lab[Hp-20,20]; wat=nd.binary_fill_holes(lab==sid) if sid else np.zeros((Hp,Wp),bool)
     wat=cv2.morphologyEx(wat.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((15,15),np.uint8))>0
-    LAND=~wat; print('south water m2 %.0f'%(wat.sum()*RES*RES))
+    LAND=~wat&np.load('south_land.npy')       # round 3: plus the OSM-coastline sea in the NE corner, continuous with the east box
+    print('south water m2 %.0f'%((~LAND).sum()*RES*RES))
 landA=cv2.GaussianBlur(LAND.astype(np.float32),(0,0),1.0/RES); np.save(NAME+'_landA.npy',landA.astype(np.float16))
 # depths (m below zero tide) from the union grid, smoothed as uwtint.py does
 DJ=json.load(open(REPO+'data/depth_seed2018.json')); DP=cv2.imread(REPO+'data/depth_seed2018.png',0)
