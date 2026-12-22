@@ -48,6 +48,7 @@ body:not(.z18) .minz18{display:none}   /* owner 18 Dec 2026: black all round, no
 @media(max-width:600px){.panel{display:none;top:52px;right:8px;left:8px;width:auto}.panel.open{display:block}#tog{display:block}}
 .mbtn{background:#fff;border:0;border-radius:6px;padding:6px 10px;font-weight:700;color:#0d2b3a;box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer}
 .mbtn.on{background:#e8175d;color:#fff}
+.mopen{margin-top:6px;font-size:12px;padding:4px 9px}.rinfo{border-bottom:1px solid #ccd;padding-bottom:4px;margin-bottom:4px}
 .mbox{background:rgba(255,255,255,.95);border-radius:8px;padding:6px 9px;margin-top:6px;font-size:12px;box-shadow:0 1px 5px rgba(0,0,0,.3);display:none;max-width:220px}
 .mbox b{font-size:15px}.mbox button{border:0;border-radius:5px;padding:3px 8px;margin:4px 4px 0 0;font-weight:600;cursor:pointer;background:#ddd}
 .mlbl{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;background:#0d2b3a;color:#fff;border:0;border-radius:4px;font:600 11px ui-monospace,Consolas,monospace;padding:1px 5px;box-shadow:none}
@@ -326,28 +327,72 @@ const brg=(a,b)=>{const r=Math.PI/180,f1=a.lat*r,f2=b.lat*r,dl=(b.lng-a.lng)*r;
 const d3=x=>String(Math.round(x)%360).padStart(3,'0');
 const mfmt=m=>m<1000?m.toFixed(m<10?1:0)+' m':(m/1000).toFixed(2)+' km';
 let measuring=false,mpts=[];const mlay=L.layerGroup().addTo(map);
+// owner 22 Dec 2026 (a friend's ask): leg labels can be switched off so a route overlay is less cluttered; routes can be
+// opened from a GPX/KML file and saved as GPX. Files are read in the browser only, never uploaded or stored on a server.
+let mlabels=localStorage.getItem('ctbLegLabels')!=='0';
+const rlay=L.layerGroup().addTo(map);let rinfo=null;   // an opened recorded track (too many points to edit as legs)
 const MCtl=L.Control.extend({options:{position:'topleft'},onAdd(){
-  const d=L.DomUtil.create('div');L.DomEvent.disableClickPropagation(d);
-  d.innerHTML='<button class="mbtn" title="Measure distances">&#128207; Measure</button><div class="mbox"></div>';
-  this.b=d.firstChild;this.box=d.lastChild;this.b.onclick=()=>setMeasure(!measuring);return d}});
+  const d=L.DomUtil.create('div');L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
+  d.innerHTML='<button class="mbtn" title="Measure distances">&#128207; Measure</button><br><button class="mbtn mopen" title="Open a GPX or KML route from your device">&#128194; Open route</button>'+
+    '<input type="file" accept=".gpx,.kml,application/gpx+xml,application/vnd.google-earth.kml+xml" style="display:none"><div class="mbox"></div>';
+  this.b=d.querySelector('.mbtn');this.box=d.querySelector('.mbox');const f=d.querySelector('input');
+  this.b.onclick=()=>setMeasure(!measuring);d.querySelector('.mopen').onclick=()=>f.click();
+  f.onchange=()=>{const file=f.files[0];f.value='';if(file)file.text().then(t=>openRoute(t,file.name)).catch(e=>alert(String(e)))};return d}});
 const mctl=new MCtl().addTo(map);
 function setMeasure(on){measuring=on;document.body.classList.toggle('measuring',on);mctl.b.classList.toggle('on',on);
-  mctl.b.innerHTML=on?'&#10003; Done measuring':'&#128207; Measure';if(on){mpts=[];mlay.clearLayers()}drawM()}
+  mctl.b.innerHTML=on?'&#10003; Done measuring':'&#128207; Measure';drawM()}   // keeps the points, so an opened route can be extended; Clear empties it
+const lineLen=pts=>pts.reduce((s,p,i)=>i?s+map.distance(pts[i-1],p):0,0);
 function drawM(){mlay.clearLayers();let tot=0;
   mpts.forEach((p,i)=>{L.circleMarker(p,{radius:5,color:'#fff',weight:2,fillColor:'#e8175d',fillOpacity:1,interactive:false}).addTo(mlay);
     if(i){const a=mpts[i-1],d=map.distance(a,p);tot+=d;const t=brg(a,p);
       L.polyline([a,p],{color:'#e8175d',weight:3,dashArray:'6 5',interactive:false}).addTo(mlay);
-      L.marker([(a.lat+p.lat)/2,(a.lng+p.lng)/2],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:null,
+      if(mlabels)L.marker([(a.lat+p.lat)/2,(a.lng+p.lng)/2],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:null,
         html:'<span class="mlbl">'+mfmt(d)+' · '+d3((t-DECL+360)%360)+'° mag</span>'})}).addTo(mlay)}});
   const box=mctl.box;
-  if(!measuring&&mpts.length<2){box.style.display='none';return}
-  box.style.display='block';
-  box.innerHTML=mpts.length<2?'Click on the map to place points.':
+  if(!measuring&&mpts.length<2&&!rinfo){box.style.display='none';return}
+  box.style.display='block';let h='';
+  if(rinfo)h+='<div class="rinfo"><b>'+mfmt(rinfo.len)+'</b> '+rinfo.name+'<br><button class="rr">Remove track</button></div>';
+  if(measuring||mpts.length>=2)h+=mpts.length<2?'Click on the map to place points.':
     '<b>'+mfmt(tot)+'</b> '+(mpts.length>2?'total, '+(mpts.length-1)+' legs':'')+
     (mpts.length==2?'<br>Bearing '+d3((brg(mpts[0],mpts[1])-DECL+360)%360)+'° magnetic ('+d3(brg(mpts[0],mpts[1]))+'° true)':'')+
-    '<br><button class="mu">Undo</button><button class="mc">Clear</button>';
-  const u=box.querySelector('.mu'),c=box.querySelector('.mc');
-  if(u)u.onclick=ev=>{L.DomEvent.stop(ev);mpts.pop();setTimeout(drawM)};if(c)c.onclick=ev=>{L.DomEvent.stop(ev);mpts=[];setTimeout(drawM)}}
+    '<br><button class="mu">Undo</button><button class="mc">Clear</button><button class="ml">'+(mlabels?'Hide':'Show')+' labels</button><button class="ms">Save GPX</button>';
+  box.innerHTML=h;
+  const on=(s,fn)=>{const b=box.querySelector(s);if(b)b.onclick=ev=>{L.DomEvent.stop(ev);fn();setTimeout(drawM)}};
+  on('.mu',()=>mpts.pop());on('.mc',()=>{mpts=[]});
+  on('.ml',()=>{mlabels=!mlabels;localStorage.setItem('ctbLegLabels',mlabels?'1':'0')});
+  on('.ms',saveGpx);on('.rr',()=>{rlay.clearLayers();rinfo=null})}
+function saveGpx(){const s='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Underwater map of Cabbage Tree Bay" xmlns="http://www.topografix.com/GPX/1/1">\n<rte><name>Cabbage Tree Bay route</name>\n'+
+    mpts.map((p,i)=>'<rtept lat="'+p.lat.toFixed(6)+'" lon="'+p.lng.toFixed(6)+'"><name>'+(i+1)+'</name></rtept>').join('\n')+'\n</rte>\n</gpx>\n';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'application/gpx+xml'}));a.download='ctb-route.gpx';
+  document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+function openRoute(txt,fname){
+  const x=new DOMParser().parseFromString(txt,'application/xml');
+  if(x.getElementsByTagName('parsererror').length)throw new Error('That file could not be read as GPX or KML.');
+  const all=(el,n)=>[...el.getElementsByTagNameNS('*',n)],kid=(el,n)=>{const k=all(el,n)[0];return k?k.textContent.trim():''};
+  const gp=p=>L.latLng(+p.getAttribute('lat'),+p.getAttribute('lon'));
+  const kc=t=>t.trim().split(/\s+/).map(c=>c.split(',')).filter(c=>c.length>=2).map(c=>L.latLng(+c[1],+c[0]));
+  const lines=[],wpts=[];
+  all(x,'trkseg').forEach(s=>lines.push(all(s,'trkpt').map(gp)));
+  all(x,'rte').forEach(r=>lines.push(all(r,'rtept').map(gp)));
+  all(x,'wpt').forEach(w=>wpts.push([gp(w),kid(w,'name')]));
+  all(x,'LineString').forEach(l=>lines.push(kc(kid(l,'coordinates'))));
+  all(x,'Track').forEach(t=>lines.push(all(t,'coord').map(c=>{const v=c.textContent.trim().split(/\s+/);return L.latLng(+v[1],+v[0])})));
+  all(x,'Placemark').forEach(p=>{const pt=all(p,'Point')[0];if(pt){const c=kc(kid(pt,'coordinates'))[0];if(c)wpts.push([c,kid(p,'name')])}});
+  const L2=lines.map(l=>l.filter(p=>isFinite(p.lat)&&isFinite(p.lng))).filter(l=>l.length>1);
+  const every=L2.flat().concat(wpts.map(w=>w[0]));
+  if(!every.length)throw new Error('No route or points found in that file.');
+  const B=L.latLngBounds(every),A=BOUNDS.all;
+  if(B.getNorth()<A.S||B.getSouth()>A.N||B.getEast()<A.W||B.getWest()>A.E)
+    if(!confirm('This route is outside Cabbage Tree Bay. Open it anyway?'))return;
+  rlay.clearLayers();rinfo=null;
+  if(L2.length==1&&L2[0].length<=80){mpts=L2[0];}           // a planned route: becomes the measure line, with legs, labels, Undo and Save
+  else if(L2.length){const len=L2.reduce((s,l)=>s+lineLen(l),0);
+    L2.forEach(l=>L.polyline(l,{color:'#ffd200',weight:3,opacity:.95,interactive:false}).addTo(rlay));
+    rinfo={len,name:escH(fname.replace(/\.(gpx|kml)$/i,''))};}
+  wpts.forEach(([p,n])=>{const m=L.circleMarker(p,{radius:5,color:'#fff',weight:2,fillColor:'#ffd200',fillOpacity:1,interactive:false}).addTo(rlay);
+    if(n)m.bindTooltip(escH(n),{permanent:true,direction:'right',offset:[6,0],className:'pinlbl'})});
+  if(wpts.length&&!rinfo&&!L2.length)rinfo={len:0,name:wpts.length+' points from '+escH(fname)};
+  drawM();map.fitBounds(B,{padding:[40,40],maxZoom:19})}
 map.on('click',e=>{
   if(measuring){mpts.push(e.latlng);showC(e.latlng);drawM();return}
   const ll=e.latlng,t=fmt(ll);showC(ll);
