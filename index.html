@@ -121,7 +121,8 @@ body.slate #slate{display:block;width:281mm;font:11px/1.3 system-ui,sans-serif;c
 <script>
 const map=L.map('map',{zoomSnap:0.25,maxZoom:22,attributionControl:true,maxBoundsViscosity:1}).setView([-33.7983,151.2958],18);
 // owner 18 Dec 2026: the map stays centred: it cannot be dragged off, and the furthest zoom-out shows the whole map, never a small floating frame
-{const MB=L.latLngBounds([[BOUNDS.all.S,BOUNDS.all.W],[BOUNDS.all.N,BOUNDS.all.E]]);map.setMaxBounds(MB);
+// owner 22 Dec 2026: the map reaches Blue Fish Point (BOUNDS.union); it still opens on the bay (BOUNDS.all), and can be panned and zoomed out to the whole of it
+{const MB=L.latLngBounds([[BOUNDS.union.S,BOUNDS.union.W],[BOUNDS.union.N,BOUNDS.union.E]]);map.setMaxBounds(MB);
  const fitMin=()=>{map.setMinZoom(Math.floor(map.getBoundsZoom(MB)*4)/4)};fitMin();map.on('resize',fitMin);}
 map.attributionControl.setPrefix(false);
 // owner 19 Dec 2026: story pictures the owner adds on github.com (stories/README.md), shared by the blue (i) bubbles and the
@@ -142,15 +143,17 @@ const aerial=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/publi
 
 
 // bump TV on every tile release: Cloudflare and browsers keep tiles 4 h, so the same address shows old tiles (18 Dec 2026)
-const TV='2026-12-20-f1';
+const TV='2026-12-22-e1';
 const T=(n,o)=>L.tileLayer('tiles/'+n+'/{z}/{x}/{y}.webp?v='+TV,Object.assign({minZoom:15,maxZoom:22,maxNativeZoom:20,bounds:[[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],errorTileUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='},o||{}));
 // owner 20 Dec 2026: the map reaches west to the South Steyne corner and the ramp: a strip of its own tiles (tiles/west_*, built by
 // build/westext/), drawn above the old tiles so its painted base melts over the old edge (the old painted tiles are black past it)
 const WW=Math.max(BOUNDS.west.W,BOUNDS.all.W);   // owner 20 Dec 2026 (53.webp): the frame stops a sliver west of the South Steyne corner; BOUNDS.west.W stays the strip's build grid
 const TW=n=>T('west_'+n,{bounds:[[BOUNDS.west.S,WW],[BOUNDS.west.N,BOUNDS.west.E]]});
-const grp=(a,b)=>{const g=L.layerGroup([a,b]);g.bringToBack=()=>{b.bringToBack();a.bringToBack();return g};return g};   // old layer at the back, strip above it
-const illus=grp(T('painted',{attribution:'Illustration from imagery © Spatial Services NSW and © OpenStreetMap contributors'}),TW('painted'));
-const tex={seabed:grp(T('seabed'),TW('seabed')),deepreef:T('deepreef'),kelp:T('kelp'),shore:T('shore'),fringe:T('fringe'),boulders:T('boulders'),seagrass:T('seagrass')};
+const grp=(...a)=>{const g=L.layerGroup(a);g.bringToBack=()=>{a.slice().reverse().forEach(l=>l.bringToBack());return g};return g};   // old layer at the back, strips above it
+// owner 22 Dec 2026: North Head extension to Blue Fish Point (tiles/east_*, tiles/south_*, built by build/eastext/)
+const TB=(n,b)=>T(n,{bounds:[[b.S,b.W],[b.N,b.E]]}),TE=n=>TB('east_'+n,BOUNDS.east),TS=n=>TB('south_'+n,BOUNDS.south);
+const illus=grp(T('painted',{attribution:'Illustration from imagery © Spatial Services NSW and © OpenStreetMap contributors'}),TW('painted'),TS('painted'),TE('painted'));
+const tex={seabed:grp(T('seabed'),TW('seabed'),TS('seabed'),TE('seabed')),deepreef:T('deepreef'),kelp:T('kelp'),shore:T('shore'),fringe:T('fringe'),boulders:T('boulders'),seagrass:T('seagrass')};
 let bg=illus;   // syncFlat() puts it on the map unless the flat tiles stand in for it
 document.querySelectorAll('input[name=bg]').forEach(r=>r.onchange=()=>{map.removeLayer(bg);bg=(r.value==='aerial'?aerial:illus).addTo(map);bg.bringToBack();syncFlat();});
 // owner 18 Dec 2026: Underwater style = a depth tint over the seabed (2018 depths), under the lines and labels
@@ -162,12 +165,17 @@ L.rectangle([[BOUNDS.all.S-1,BOUNDS.all.W-1],[BOUNDS.all.N+1,BOUNDS.all.W]],{pan
 // w14: the two tints partition space by TILE: uwtint owns every tile that touches the old map (its west edge, BOUNDS.tex.W,
 // included), west_uwtint only tiles wholly west of it, so no spot is ever tinted twice or not at all
 const westOnly=l=>{const v=l._isValidTile;l._isValidTile=function(c){return v.call(this,c)&&this._tileCoordsToBounds(c).getEast()<=BOUNDS.tex.W};return l};
-const uw=L.layerGroup([T('uwtint',{pane:'uw'}),westOnly(T('west_uwtint',{pane:'uw',bounds:[[BOUNDS.west.S,WW],[BOUNDS.west.N,BOUNDS.west.E]]}))]);
+// east_uwtint: tiles that miss the old map and reach east of it; south_uwtint: tiles wholly south of it and not east of it (build/bake.py wanted())
+const tileRule=(l,f)=>{const v=l._isValidTile;l._isValidTile=function(c){return v.call(this,c)&&f(this._tileCoordsToBounds(c))};return l};
+const TXB=L.latLngBounds([[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]]);
+const uw=L.layerGroup([T('uwtint',{pane:'uw'}),westOnly(T('west_uwtint',{pane:'uw',bounds:[[BOUNDS.west.S,WW],[BOUNDS.west.N,BOUNDS.west.E]]})),
+  tileRule(T('east_uwtint',{pane:'uw',bounds:[[BOUNDS.east.S,BOUNDS.east.W],[BOUNDS.east.N,BOUNDS.east.E]]}),b=>!b.intersects(TXB)&&b.getEast()>BOUNDS.tex.E),
+  tileRule(T('south_uwtint',{pane:'uw',bounds:[[BOUNDS.south.S,BOUNDS.south.W],[BOUNDS.south.N,BOUNDS.south.E]]}),b=>b.getNorth()<=BOUNDS.tex.S&&b.getEast()<=BOUNDS.tex.E)]);
 const setSty=v=>{try{localStorage.ctbSty=v}catch(e){};syncFlat();};   // syncFlat() adds or removes the tint
 // owner 20 Dec 2026 ("compact the map"): the default view, every seabed and survey tile layer on, is baked by build/bake.py into ONE
 // picture per square (tiles/flat_uw, tiles/flat_nat), so a phone fetches 1 tile per square instead of up to 12. The moment a
 // seabed switch is off or the aerial photo is chosen, the separate layers come back. RERUN build/bake.py after any tile change.
-const flat={uw:T('flat_uw',{bounds:[[BOUNDS.all.S,BOUNDS.all.W],[BOUNDS.all.N,BOUNDS.all.E]]}),nat:T('flat_nat',{bounds:[[BOUNDS.all.S,BOUNDS.all.W],[BOUNDS.all.N,BOUNDS.all.E]]})};
+const flat={uw:T('flat_uw',{bounds:[[BOUNDS.union.S,BOUNDS.union.W],[BOUNDS.union.N,BOUNDS.union.E]]}),nat:T('flat_nat',{bounds:[[BOUNDS.union.S,BOUNDS.union.W],[BOUNDS.union.N,BOUNDS.union.E]]})};
 const texIn=[];   // the seabed/survey tile switches, filled by add()
 function syncFlat(){
   const st=(document.querySelector('input[name=sty]:checked')||{}).value||'uw';
@@ -388,7 +396,7 @@ function openRoute(txt,fname){
   const L2=lines.map(l=>l.filter(p=>isFinite(p.lat)&&isFinite(p.lng))).filter(l=>l.length>1);
   const every=L2.flat().concat(wpts.map(w=>w[0]));
   if(!every.length)throw new Error('No route or points found in that file.');
-  const B=L.latLngBounds(every),A=BOUNDS.all;
+  const B=L.latLngBounds(every),A=BOUNDS.union;
   if(B.getNorth()<A.S||B.getSouth()>A.N||B.getEast()<A.W||B.getWest()>A.E)
     if(!confirm('This route is outside Cabbage Tree Bay. Open it anyway?'))return;
   rlay.clearLayers();rinfo=null;
@@ -593,7 +601,7 @@ function drawProf(){
   const info = L.layerGroup(infoM);
   add('safety', 'Stories and history', info, '#1565c0');
   const zc = () => map.getContainer().classList.toggle('zlow', map.getZoom() < 17.5); map.on('zoomend', zc); zc();
-  ways.addLayer(BFP);
+  // ways.addLayer(BFP);   // owner 22 Dec 2026: Blue Fish Point is on the map now (name label), no signpost
   add('safety', 'Ways in and out', ways, '#0b6e8f');
   add('safety', 'Defibrillator and emergency phones', safe, '#c62828');
   { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.id = 'sfwOn'; i.checked = SFW;
@@ -718,7 +726,7 @@ document.getElementById('slateBtn').onclick = () => {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const ll = map.containerPointToLatLng([x * k + k / 2, y * k + k / 2]);
       let wet = true;
-      const TB = BOUNDS.all; if (ll.lng < TB.W || ll.lng > TB.E || ll.lat > TB.N || ll.lat < TB.S) wet = false;
+      const TB = BOUNDS.union; if (ll.lng < TB.W || ll.lng > TB.E || ll.lat > TB.N || ll.lat < TB.S) wet = false;
       else if (DG && ll.lng >= DG.W && ll.lng <= DG.E && ll.lat <= DG.N && ll.lat >= DG.S) { const dd = depthAt(ll); wet = dd != null && dd >= 0.3; }
       else wet = false;   // outside the survey grid: not drawn (land, or off the map)
       im.data[(y * w + x) * 4 + 3] = wet ? 255 : 0;
