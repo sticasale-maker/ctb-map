@@ -52,6 +52,10 @@ body:not(.z18) .minz18{display:none}   /* owner 18 Dec 2026: black all round, no
 .mbox{background:rgba(255,255,255,.95);border-radius:8px;padding:6px 9px;margin-top:6px;font-size:12px;box-shadow:0 1px 5px rgba(0,0,0,.3);display:none;max-width:220px}
 .mbox b{font-size:15px}.mbox button{border:0;border-radius:5px;padding:3px 8px;margin:4px 4px 0 0;font-weight:600;cursor:pointer;background:#ddd}
 .mlbl{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;background:#0d2b3a;color:#fff;border:0;border-radius:4px;font:600 11px ui-monospace,Consolas,monospace;padding:1px 5px;box-shadow:none}
+.mbox label{display:block;margin-top:5px;font-weight:600;cursor:pointer}.mbox .msh.ok{background:#1f9d55;color:#fff}
+#prof{position:absolute;left:10px;bottom:10px;width:min(760px,calc(100% - 20px));z-index:1001;background:rgba(255,255,255,.96);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.4);padding:8px 10px 6px;font:12px system-ui,sans-serif;color:#0d2b3a;display:none}
+#prof .ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#prof .ph b{font-size:14px}#prof .px{border:0;background:none;font-size:18px;cursor:pointer;line-height:1;color:#557}
+#prof svg{display:block;width:100%;height:150px;touch-action:none}#prof .pn{color:#557;font-size:11px;margin-top:2px}
 .measuring .leaflet-marker-icon,.measuring .leaflet-interactive{pointer-events:none!important}
 .measuring #map,.measuring .leaflet-container{cursor:crosshair}
 .poo.small img{filter:drop-shadow(0 0 1.5px #fff6d8) drop-shadow(0 0 1px #fff6d8)}
@@ -299,7 +303,7 @@ Promise.all(['data/zones.geojson','data/points.geojson','data/survey2026.geojson
   add('points','Place names',L.layerGroup(pf('names').features.map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'',iconSize:[0,0]})}).bindTooltip(f.properties.name,{permanent:true,direction:f.properties.dir||'center',offset:f.properties.off||(f.properties.dir?[-4,0]:[0,0]),className:'lbl area'+(f.properties.minz?' minz'+f.properties.minz:'')}))),null);
   // a name with minz shows only from that zoom in (owner 20 Dec 2026: 'South Steyne' sat on the South Steyne entry badge zoomed out)
   {const zc=()=>document.body.classList.toggle('z18',map.getZoom()>=18);map.on('zoomend',zc);zc();}
-  map.fitBounds([[BOUNDS.all.S,BOUNDS.all.W],[BOUNDS.all.N,BOUNDS.all.E]],{padding:[0,0]});
+  if(!/[?&]route=/.test(location.search))map.fitBounds([[BOUNDS.all.S,BOUNDS.all.W],[BOUNDS.all.N,BOUNDS.all.E]],{padding:[0,0]});   // a shared route frames itself
 });
 L.control.scale({imperial:false}).addTo(map);
 // ---- coordinates: live readout + click to drop a pin with copyable coords
@@ -326,7 +330,7 @@ const brg=(a,b)=>{const r=Math.PI/180,f1=a.lat*r,f2=b.lat*r,dl=(b.lng-a.lng)*r;
   return (Math.atan2(Math.sin(dl)*Math.cos(f2),Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl))/r+360)%360};
 const d3=x=>String(Math.round(x)%360).padStart(3,'0');
 const mfmt=m=>m<1000?m.toFixed(m<10?1:0)+' m':(m/1000).toFixed(2)+' km';
-let measuring=false,mpts=[];const mlay=L.layerGroup().addTo(map);
+let measuring=false,mpts=[],mprof=false;const mlay=L.layerGroup().addTo(map);
 // owner 22 Dec 2026 (a friend's ask): leg labels can be switched off so a route overlay is less cluttered; routes can be
 // opened from a GPX/KML file and saved as GPX. Files are read in the browser only, never uploaded or stored on a server.
 let mlabels=localStorage.getItem('ctbLegLabels')!=='0';
@@ -349,18 +353,21 @@ function drawM(){mlay.clearLayers();let tot=0;
       if(mlabels)L.marker([(a.lat+p.lat)/2,(a.lng+p.lng)/2],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:null,
         html:'<span class="mlbl">'+mfmt(d)+' · '+d3((t-DECL+360)%360)+'° mag</span>'})}).addTo(mlay)}});
   const box=mctl.box;
-  if(!measuring&&mpts.length<2&&!rinfo){box.style.display='none';return}
+  if(!measuring&&mpts.length<2&&!rinfo){box.style.display='none';drawProf();return}
   box.style.display='block';let h='';
   if(rinfo)h+='<div class="rinfo"><b>'+mfmt(rinfo.len)+'</b> '+rinfo.name+'<br><button class="rr">Remove track</button></div>';
   if(measuring||mpts.length>=2)h+=mpts.length<2?'Click on the map to place points.':
     '<b>'+mfmt(tot)+'</b> '+(mpts.length>2?'total, '+(mpts.length-1)+' legs':'')+
     (mpts.length==2?'<br>Bearing '+d3((brg(mpts[0],mpts[1])-DECL+360)%360)+'° magnetic ('+d3(brg(mpts[0],mpts[1]))+'° true)':'')+
-    '<br><button class="mu">Undo</button><button class="mc">Clear</button><button class="ml">'+(mlabels?'Hide':'Show')+' labels</button><button class="ms">Save GPX</button>';
+    '<br><button class="mu">Undo</button><button class="mc">Clear</button><button class="ml">'+(mlabels?'Hide':'Show')+' labels</button><button class="ms">Save GPX</button>'+
+    '<br><button class="mp">'+(mprof?'Hide':'Show')+' dive profile</button><button class="msh">Share route</button>';
   box.innerHTML=h;
   const on=(s,fn)=>{const b=box.querySelector(s);if(b)b.onclick=ev=>{L.DomEvent.stop(ev);fn();setTimeout(drawM)}};
   on('.mu',()=>mpts.pop());on('.mc',()=>{mpts=[]});
   on('.ml',()=>{mlabels=!mlabels;localStorage.setItem('ctbLegLabels',mlabels?'1':'0')});
-  on('.ms',saveGpx);on('.rr',()=>{rlay.clearLayers();rinfo=null})}
+  on('.ms',saveGpx);on('.rr',()=>{rlay.clearLayers();rinfo=null});on('.mp',()=>{mprof=!mprof});
+  const sb=box.querySelector('.msh');if(sb)sb.onclick=ev=>{L.DomEvent.stop(ev);copyText(routeLink(),sb)};
+  drawProf()}
 function saveGpx(){const s='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Underwater map of Cabbage Tree Bay" xmlns="http://www.topografix.com/GPX/1/1">\n<rte><name>Cabbage Tree Bay route</name>\n'+
     mpts.map((p,i)=>'<rtept lat="'+p.lat.toFixed(6)+'" lon="'+p.lng.toFixed(6)+'"><name>'+(i+1)+'</name></rtept>').join('\n')+'\n</rte>\n</gpx>\n';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'application/gpx+xml'}));a.download='ctb-route.gpx';
@@ -404,6 +411,53 @@ map.on('click',e=>{
   div.querySelector('.rm').onclick=()=>pins.removeLayer(m);
   m.bindPopup(div).openPopup();
 });
+/* Shared routes and the dive profile (owner, 22 Dec 2026). A route travels in the link itself (?route=..., points as
+   1e-5 degree offsets, about 1 m), so nothing is stored anywhere. A shared link opens with distances and headings off.
+   Profile: seabed from the NSW 2018 survey grid (zero tide) + mean tide level, diver 1 m above the bottom. */
+const R0={lat:-33.8,lng:151.29},MTL=0.925;   // mean tide level above zero tide: zero tide = AHD - 0.925 m, and AHD ~ mean sea level
+function routeLink(){const q=mpts.map(p=>Math.round((p.lat-R0.lat)*1e5)+','+Math.round((p.lng-R0.lng)*1e5)).join('_');
+  return location.origin+location.pathname+'?route='+q}
+{const m=/[?&]route=([-0-9,_]+)/.exec(location.search);
+ if(m){const P=m[1].split('_').map(s=>s.split(',').map(Number)).filter(a=>a.length==2&&a.every(isFinite));
+  if(P.length>1){mpts=P.map(([a,b])=>L.latLng(R0.lat+a/1e5,R0.lng+b/1e5));mlabels=/[?&]labels=1/.test(location.search);mprof=true;   // labels off for this view only, not saved
+
+   map.whenReady(()=>setTimeout(()=>{drawM();map.fitBounds(L.latLngBounds(mpts),(map.getSize().x<700?{paddingTopLeft:[20,190],paddingBottomRight:[20,250]}:{paddingTopLeft:[150,40],paddingBottomRight:[290,240]}))},0))}}}
+const pdiv=L.DomUtil.create('div','',document.getElementById('map'));pdiv.id='prof';L.DomEvent.disableClickPropagation(pdiv);L.DomEvent.disableScrollPropagation(pdiv);
+const phere=L.circleMarker([0,0],{radius:7,color:'#fff',weight:2,fillColor:'#ffcc00',fillOpacity:1,interactive:false});
+function drawProf(){
+  if(!mprof||mpts.length<2){pdiv.style.display='none';map.removeLayer(phere);return}
+  if(!DG){pdiv.style.display='block';pdiv.innerHTML='Loading depths...';setTimeout(drawProf,400);return}
+  // sample every 2 m along the route
+  const S=[];let tot=0;const turns=[0];
+  for(let i=1;i<mpts.length;i++){const a=mpts[i-1],b=mpts[i],L0=map.distance(a,b),n=Math.max(1,Math.ceil(L0/2));
+    for(let k=(i==1?0:1);k<=n;k++){const f=k/n,ll=L.latLng(a.lat+(b.lat-a.lat)*f,a.lng+(b.lng-a.lng)*f),z=depthAt(ll);
+      S.push({d:tot+L0*f,ll,sea:z==null?null:z+MTL})}
+    tot+=L0;turns.push(tot)}
+  const sv=S.filter(s=>s.sea!=null).map(s=>s.sea),maxSea=Math.max(2,...sv),dv=S.map(s=>s.sea==null?null:Math.max(0,s.sea-1));
+  const dz=dv.filter(v=>v!=null),maxD=dz.length?Math.max(...dz):0,avgD=dz.length?dz.reduce((a,b)=>a+b,0)/dz.length:0;
+  const Wd=760,H=150,l=34,r=8,tp=8,bt=18,X=d=>l+d/tot*(Wd-l-r),top=Math.ceil(maxSea/2)*2,Y=z=>tp+z/top*(H-tp-bt);
+  let sea='',div='',pen=false;
+  S.forEach((s,i)=>{if(s.sea==null){pen=false;return}const c=X(s.d).toFixed(1)+','+Y(s.sea).toFixed(1);sea+=(pen?'L':'M')+c;
+    div+=(pen?'L':'M')+X(s.d).toFixed(1)+','+Y(dv[i]).toFixed(1);pen=true});
+  // seabed fill down to the chart floor
+  let fill='';{let run=[];const flush=()=>{if(run.length>1)fill+='M'+X(run[0].d)+','+(H-bt)+run.map(s=>'L'+X(s.d).toFixed(1)+','+Y(s.sea).toFixed(1)).join('')+'L'+X(run[run.length-1].d)+','+(H-bt)+'Z';run=[]};
+    S.forEach(s=>{if(s.sea==null)flush();else run.push(s)});flush()}
+  let g='';for(let z=0;z<=top;z+=top>12?4:2)g+='<line x1="'+l+'" x2="'+(Wd-r)+'" y1="'+Y(z)+'" y2="'+Y(z)+'" stroke="#cfdbe3" stroke-width="1"/><text x="'+(l-4)+'" y="'+(Y(z)+4)+'" text-anchor="end" fill="#557" font-size="10">'+z+'</text>';
+  const step=tot>800?200:tot>300?100:50;for(let d=0;d<=tot;d+=step)g+='<text x="'+X(d)+'" y="'+(H-4)+'" text-anchor="middle" fill="#557" font-size="10">'+d+(d?'':' m')+'</text>';
+  const tk=turns.map(d=>'<line x1="'+X(d)+'" x2="'+X(d)+'" y1="'+tp+'" y2="'+(H-bt)+'" stroke="#e8175d" stroke-opacity=".25" stroke-width="1"/>').join('');
+  pdiv.style.display='block';
+  pdiv.innerHTML='<div class="ph"><span><b>Dive profile</b> &nbsp;'+mfmt(tot)+' · max ~'+maxD.toFixed(1)+' m · average ~'+avgD.toFixed(1)+' m</span><button class="px" title="Close">&times;</button></div>'+
+    '<svg viewBox="0 0 '+Wd+' '+H+'" preserveAspectRatio="none">'+g+tk+'<path d="'+fill+'" fill="#c9b48a" fill-opacity=".55"/><path d="'+sea+'" fill="none" stroke="#8a7350" stroke-width="1.5"/>'+
+    '<path d="'+div+'" fill="none" stroke="#e8175d" stroke-width="2.5"/><line class="pc" x1="0" x2="0" y1="'+tp+'" y2="'+(H-bt)+'" stroke="#0d2b3a" stroke-width="1" style="display:none"/></svg>'+
+    '<div class="pn" id="pread">Diver 1 m above the bottom, at mean tide (about 0.9 m above zero tide). Seabed from the NSW 2018 LiDAR survey: over flat sand it may have changed since. A guide, not a plan to dive by.</div>';
+  pdiv.querySelector('.px').onclick=()=>{mprof=false;drawM()};
+  const svg=pdiv.querySelector('svg'),pc=pdiv.querySelector('.pc'),rd=pdiv.querySelector('#pread'),note=rd.textContent;
+  const mv=e=>{const bx=svg.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX),d=Math.max(0,Math.min(tot,((cx-bx.left)/bx.width*Wd-l)/(Wd-l-r)*tot));
+    let s=S[0];for(const q of S){if(Math.abs(q.d-d)<Math.abs(s.d-d))s=q}const i=S.indexOf(s);
+    pc.setAttribute('x1',X(s.d));pc.setAttribute('x2',X(s.d));pc.style.display='';phere.setLatLng(s.ll).addTo(map);
+    rd.innerHTML='<b>'+Math.round(s.d)+' m</b> along &nbsp;·&nbsp; diver ~'+(dv[i]==null?'?':dv[i].toFixed(1))+' m &nbsp;·&nbsp; bottom ~'+(s.sea==null?'?':s.sea.toFixed(1))+' m'};
+  svg.onmousemove=mv;svg.ontouchmove=e=>{e.preventDefault();mv(e)};svg.ontouchstart=mv;
+  svg.onmouseleave=()=>{pc.style.display='none';map.removeLayer(phere);rd.textContent=note}}
 
 
 /* Map title (owner, 17 Dec 2026): VIZ logo, title and byline drawn ON the map in the open water north of the bay, so it scales
