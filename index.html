@@ -422,6 +422,27 @@ function routeLink(){const q=mpts.map(p=>Math.round((p.lat-R0.lat)*1e5)+','+Math
   if(P.length>1){mpts=P.map(([a,b])=>L.latLng(R0.lat+a/1e5,R0.lng+b/1e5));mlabels=/[?&]labels=1/.test(location.search);mprof=true;   // labels off for this view only, not saved
 
    map.whenReady(()=>setTimeout(()=>{drawM();map.fitBounds(L.latLngBounds(mpts),(map.getSize().x<700?{paddingTopLeft:[20,190],paddingBottomRight:[20,250]}:{paddingTopLeft:[150,40],paddingBottomRight:[290,240]}))},0))}}}
+/* Weedy seadragon sightings behind a code (owner, 22 Dec 2026). Nothing about them is in this page or the repo: the layer
+   appears only after the page opened with ?weedies asks for the map code, which goes to the sighting app's read-only route
+   (wsmap-api /map-sightings: last 12 months, bay only, no observer names or notes). The code is kept on this device. */
+{const API='https://wsmap-api.sticasale.workers.dev/map-sightings',KEY='ctbWeedyCode';
+ let code=null;try{code=localStorage.getItem(KEY)}catch(e){}
+ if(!code&&/[?&#]weedies\b/.test(location.search+location.hash)){code=(prompt('Map code for the weedy seadragon sightings')||'').trim()||null}
+ if(code)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})}).then(r=>r.json().then(j=>[r.status,j])).then(([st,J])=>{
+   if(!J.ok){try{localStorage.removeItem(KEY)}catch(e){}
+     alert(J.locked?'Too many wrong codes. Try again in '+(J.retryMinutes||30)+' minutes.':'That code was not accepted.');return}
+   try{localStorage.setItem(KEY,code)}catch(e){}
+   const grp=[];J.rows.forEach(r=>{const ll=L.latLng(+r.lat,+r.lon);if(!isFinite(ll.lat)||!isFinite(ll.lng))return;
+     const g=grp.find(g=>g.ll.distanceTo(ll)<4);g?g.r.push(r):grp.push({ll,r:[r]})});
+   const dfmt=d=>new Date(d+'T00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
+   const lay=L.layerGroup(grp.map(g=>{const n=g.r.reduce((a,r)=>a+(+r.count||1),0),gps=g.r.some(r=>r.gps),mixed=gps&&!g.r.every(r=>r.gps),s=n>1?20:15;
+     const m=L.marker(g.ll,{icon:L.divIcon({className:'',iconSize:[s,s],html:`<div style="width:${s}px;height:${s}px;border-radius:50%;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 3px #000;background:${gps?'#ff7a1a':'rgba(255,122,26,.35)'};font:700 11px/${s-4}px system-ui;color:#fff;text-align:center;text-shadow:0 0 2px #000">${n>1?n:''}</div>`})});
+     m.bindTooltip(n>1?n+' weedy seadragons':'Weedy seadragon',{direction:'right',offset:[8,0]});
+     m.bindPopup('<b>Weedy seadragon'+(n>1?'s ('+n+')':'')+'</b>'+g.r.map(r=>'<br>'+dfmt(r.date)+' · '+(r.sex||'Unknown')+((+r.count||1)>1?' ×'+r.count:'')+(r.eggs==='Y'?', with eggs':'')+
+       (r.depth_m!=null&&r.depth_m!==''?' · '+r.depth_m+' m':'')+(r.is_resight?' · seen before':'')+(mixed?' <small>('+(r.gps?'GPS':'est.')+')</small>':'')).join('')+
+       (mixed?'':'<br><small>'+(gps?'GPS position':'Position estimated from the map')+'</small>'));return m}));
+   add('points','Weedy seadragons (since '+dfmt(J.since)+')',lay,'#ff7a1a');
+ }).catch(()=>{})}
 const pdiv=L.DomUtil.create('div','',document.getElementById('map'));pdiv.id='prof';L.DomEvent.disableClickPropagation(pdiv);L.DomEvent.disableScrollPropagation(pdiv);
 const phere=L.circleMarker([0,0],{radius:7,color:'#fff',weight:2,fillColor:'#ffcc00',fillOpacity:1,interactive:false});
 function drawProf(){
