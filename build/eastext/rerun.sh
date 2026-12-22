@@ -28,3 +28,15 @@ python e6_tile.py east south
 python e7_tint.py                  # LAST before the bake: partitions the tints, rewrites the old uwtint tiles on tex.E / tex.S
 echo ALLDONE
 # then flatten: cd "$(git rev-parse --show-toplevel)" && python build/bake.py   (and bump TV in index.html)
+# ---- round 4 (22 Dec 2026): the old map's coast on the east side of the Shelly headland moved to the aerial waterline
+# (reads the old map's T_*.png intermediates in the ctbmap scratch; old tiles are backed up once to r4/backup and patched from there)
+python r4_crop.py                  # NSW z19 aerial on the old grid -> r4/tex_aerial.npy
+python r4_water.py                 # aerial waterline (landward edge of the whitewater) -> r4/sea.npy
+python r4_setup.py                 # fix box + fix_land.npy
+python e5_sea.py fix               # sand by depth + tint on the new coast
+python e9_reef.py fix              # SEED reef
+WOUT="$(pwd -W)/r4/tiles/" SEABED_ONLY=1 python e6_tile.py fix
+python r4_patch.py                 # patches old seabed/uwtint/reef layers/painted tiles in place
+SEABED_ONLY=1 python e6_tile.py east   # east band reads the old seabed's water mask
+python e7_tint.py
+python r4_coastcheck.py            # report only: rest of the old coast vs OSM and the aerial

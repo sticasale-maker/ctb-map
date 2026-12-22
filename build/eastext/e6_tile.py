@@ -12,7 +12,7 @@ from PIL import Image
 sys.path.insert(0, r"C:\Users\stica"); import heavyq; heavyq.hold("ctb east ext")
 from reeftex import _noise,tex
 Image.MAX_IMAGE_PIXELS=None
-KX,KY=92505.2,110574.0; OUT=r'C:/Users/stica/repos/ctb-map/tiles/'
+KX,KY=92505.2,110574.0; OUT=r'C:/Users/stica/repos/ctb-map/tiles/'; WOUT=os.environ.get('WOUT',OUT)   # round 4: the fix box writes to scratch
 T=json.load(open('tex_bounds.json')); EDGE_M=float(os.environ.get('EDGE_M','0'))   # round 3: the mirror read as a kaleidoscope; replaced by the 15 m crossfade below (BAND_M)
 BAND_M=15.0     # round 3: east_seabed (sand + SEED reef) runs 15 m inside the old box's east/south edges and fades in with noise;
                 # bake/index.html draw it ABOVE the old reef layers, so the old map hands over to it with no straight line
@@ -37,7 +37,7 @@ def tiles_of(B,img,z):
                 t[...,3]=cv2.remap(np.ascontiguousarray(src[...,3]),MX,MY,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT,borderValue=0)
             yield X,Y,t,lon,lat
 def save(name,z,X,Y,t):
-    d=OUT+'%s/%d/%d'%(name,z,X); os.makedirs(d,exist_ok=True); Image.fromarray(t).save('%s/%d.webp'%(d,Y),quality=80,method=4)
+    d=WOUT+'%s/%d/%d'%(name,z,X); os.makedirs(d,exist_ok=True); Image.fromarray(t).save('%s/%d.webp'%(d,Y),quality=80,method=4)
 def rd(p):
     return np.asarray(Image.open(OUT+p).convert('RGBA'),np.float32) if os.path.exists(OUT+p) else None
 OLDREEF=['kelp','shore','deepreef','boulders','fringe','seagrass']        # bake order
@@ -119,6 +119,10 @@ def run(NAME):
                     t_=cache[k_]
                     if t_ is not None: v=max(v,t_[int(gy-Y*256),int(x-X*256),3]/255)
             e[i]=v
+        if os.path.exists('fix_reefA.npy'):   # round 4: the fix box's SEED reef now reaches tex.E where the old reef was cut
+            FX=json.load(open('fix_bounds.json')); FA=np.load('fix_reefA.npy').astype(np.float32)[:,-30:-5].max(1)
+            fy=((FX['N']-LAT)*KY/RES).astype(int); okf=(fy>=0)&(fy<len(FA))
+            e[okf]=np.maximum(e[okf],FA[fy[okf]])
         from scipy.ndimage import gaussian_filter1d as gf
         e[LAT<=T['S']]=1                       # round 3: no old map west of the rows below tex.S; smoothed with the rest, so no step at tex.S
         e=np.clip(gf(e,5/RES)*1.3,0,1)
@@ -133,8 +137,10 @@ def run(NAME):
         BR=np.where(inside,np.clip(1-np.minimum(np.broadcast_to(inE,inside.shape),np.broadcast_to(inS,inside.shape))/BAND_M,0,1),1).astype(np.float32)
         ov=np.clip((LON-B['W'])/(json.load(open('south_bounds.json'))['E']-B['W']),0,1).astype(np.float32)
         S[...,3]=(S[...,3]*BR*(1-southS[:,None]*(1-ov[None,:]))).astype(np.uint8)   # round 3: same ramp over the south band's overlap
-    else:
+    elif NAME=='south':
         BR=None; S[...,3]=(S[...,3]*southS[:,None]).astype(np.uint8)
+    else:
+        BR=None
     cnt=0; cr=0
     for z in ZOOMS:
         if RA is not None:
