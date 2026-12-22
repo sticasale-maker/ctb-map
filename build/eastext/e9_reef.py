@@ -13,12 +13,13 @@ NAME=sys.argv[1] if len(sys.argv)>1 else 'east'
 B=json.load(open(NAME+'_bounds.json')); T=json.load(open('tex_bounds.json')); RES=B['res']; KX,KY=92505.2,110574.0
 Wp=round((B['E']-B['W'])*KX/RES); Hp=round((B['N']-B['S'])*KY/RES)
 G=json.load(open('lf_union.geojson')); REEFK={'Reefs','Peaks','Scarps','Depressions and channels Rugose'}
-M=np.zeros((Hp,Wp),np.uint8)
+PAD=150 if NAME=='fix' else 0     # round 4: the fix box sits inside the map; rasterise 30 m beyond it so the blur has no border effect
+M=np.zeros((Hp+2*PAD,Wp+2*PAD),np.uint8)
 for f in G['features']:
     if f['properties']['LANDFORM'] not in REEFK: continue
     gg=f['geometry']; polys=[gg['coordinates']] if gg['type']=='Polygon' else gg['coordinates']
     for pl in polys:
-        rings=[np.round(np.c_[(np.array(r)[:,0]-B['W'])*KX/RES,(B['N']-np.array(r)[:,1])*KY/RES]*4).astype(np.int32) for r in pl]
+        rings=[np.round((np.c_[(np.array(r)[:,0]-B['W'])*KX/RES,(B['N']-np.array(r)[:,1])*KY/RES]+PAD)*4).astype(np.int32) for r in pl]
         cv2.fillPoly(M,rings[:1],1,shift=2)
         for r in rings[1:]: cv2.fillPoly(M,[r],0,shift=2)
 LAND=np.load(NAME+'_land.npy')
@@ -39,6 +40,7 @@ def gnoise():
         out[y0:y1]=0.5*_noise(GX,GY,141,40.0)+0.3*_noise(GX,GY,142,20.0)+0.2*_noise(GX,GY,143,10.0)
     return out
 sc=cv2.GaussianBlur(M.astype(np.float32),(0,0),2.5/RES)    # the polygons step in ~5 m stairs: 2.5 m rounds them off
+if PAD: sc=sc[PAD:-PAD,PAD:-PAD]; M=M[PAD:-PAD,PAD:-PAD]
 nz=gnoise()-0.5
 R=(sc>0.5+0.24*nz)&~LAND
 R=nd.binary_fill_holes(R) if False else R
@@ -49,6 +51,7 @@ LAT=B['N']-(np.arange(Hp)+0.5)*RES/KY
 BAND=15.0     # round 3: the east reef also runs 15 m inside the old box's east/south edges, where e6 crossfades it over the old map
 outside=(LON>=T['E'])[None,:]|(LAT<T['S'])[:,None]
 band=((LON>=T['E']-BAND/KX)[None,:]&(LAT>T['S'])[:,None])|((LAT<T['S']+BAND/KY)[:,None]&(LON>=B['W'])[None,:])
+if NAME=='fix': outside=np.ones((Hp,Wp),bool)     # round 4: the fix box is inside the old box; r4_patch.py decides where it is used
 R&=outside|(band if NAME=='east' else False)
 # edge honesty: how far did the resampled edge move from the polygons'?
 e_src=M.astype(bool)^nd.binary_erosion(M.astype(bool)); e_new=R^nd.binary_erosion(R)
@@ -60,7 +63,7 @@ np.save(NAME+'_reefA.npy',A.astype(np.float16))
 water=~LAND&outside
 print(NAME,'reef cover of water %.2f (SEED polygons %.2f)'%(R[water].mean(),M.astype(bool)[water].mean()))
 # before/after crop: 150 x 100 m of reef edges mid-box
-y0,x0=(2450,1750) if NAME=='east' else (0,4500); c=(slice(y0,y0+500),slice(x0,x0+750))
+y0,x0={'east':(2450,1750),'south':(0,4500)}.get(NAME,(0,0)); c=(slice(y0,y0+500),slice(x0,x0+750))
 bef=np.dstack([M[c]*200+30]*3).astype(np.uint8); bef[LAND[c]]=(90,70,40)
 aft=np.dstack([(A[c]*200+30)]*3).astype(np.uint8); aft[LAND[c]]=(90,70,40)
 cv2.imwrite('v_reef_before_after_%s.jpg'%NAME,np.hstack([bef,np.full((500,8,3),255,np.uint8),aft]))

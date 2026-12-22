@@ -13,8 +13,8 @@ B=json.load(open(NAME+'_bounds.json')); RES=B['res']; KX,KY=92505.2,110574.0
 T=json.load(open('tex_bounds.json'))
 Wp=round((B['E']-B['W'])*KX/RES); Hp=round((B['N']-B['S'])*KY/RES)
 LON=B['W']+(np.arange(Wp)+0.5)*RES/KX; LAT=B['N']-(np.arange(Hp)+0.5)*RES/KY
-if NAME=='east':
-    LAND=np.load('east_land.npy')
+if NAME in ('east','fix'):
+    LAND=np.load(NAME+'_land.npy')     # round 4: 'fix' = the old box's east headland, coast from the aerial (r4_water.py)
 else:
     A=np.load('south_aerial.npy').astype(np.float32); s=cv2.GaussianBlur(A,(0,0),2.5)
     wat=((s[...,2]-s[...,0])>12)&(s[...,2]>0.8*s[...,1])&(s[...,1]>55); del A,s
@@ -85,7 +85,7 @@ if NAME=='east':
     wgt=np.clip(1-(LON-T['E'])*KX/30.0,0,1)*(LON>=T['E']-0.5*RES/KX)
     sea=(tint[rows,:,3]>10).astype(np.float32)
     tint[rows]+=delta[:,None,:]*(wgt[None,:,None]*sea[...,None])
-else:
+elif NAME=='south':
     cols=np.where(LON<T['E'])[0]; ce=int(np.ceil((B['N']-T['S'])*KY/RES-0.5))
     ref=old_px(LON[cols],np.full(len(cols),T['S']+3*mpp/KY)); new=tint[ce:ce+3,cols].mean(0)
     okp=(ref[:,3]>25)&(new[:,3]>25)&np.isfinite(ref[:,0]); print('south edge: sea pairs along tex.S',okp.sum(),'(no correction if 0)')
