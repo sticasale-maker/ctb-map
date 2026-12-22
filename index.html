@@ -441,7 +441,7 @@ function routeLink(){const q=mpts.map(p=>Math.round((p.lat-R0.lat)*1e5)+','+Math
      m.bindPopup('<b>Weedy seadragon'+(n>1?'s ('+n+')':'')+'</b>'+g.r.map(r=>'<br>'+dfmt(r.date)+' · '+(r.sex||'Unknown')+((+r.count||1)>1?' ×'+r.count:'')+(r.eggs==='Y'?', with eggs':'')+
        (r.depth_m!=null&&r.depth_m!==''?' · '+r.depth_m+' m':'')+(r.is_resight?' · seen before':'')+(mixed?' <small>('+(r.gps?'GPS':'est.')+')</small>':'')).join('')+
        (mixed?'':'<br><small>'+(gps?'GPS position':'Position estimated from the map')+'</small>'));return m}));
-   add('points','Weedy seadragons (since '+dfmt(J.since)+')',lay,'#ff7a1a');
+   lay.addTo(map);   // owner 22 Dec 2026: no switch in the layer list; with the code the dots simply show
  }).catch(()=>{})}
 const pdiv=L.DomUtil.create('div','',document.getElementById('map'));pdiv.id='prof';L.DomEvent.disableClickPropagation(pdiv);L.DomEvent.disableScrollPropagation(pdiv);
 const phere=L.circleMarker([0,0],{radius:7,color:'#fff',weight:2,fillColor:'#ffcc00',fillOpacity:1,interactive:false});
@@ -582,7 +582,7 @@ function drawProf(){
     // owner 19 Dec 2026: his name for the spot; why things gather there is from seabed-litter research, not measured here
     { id: 'goggles-graveyard', ll: [-33.79694, 151.29542], n: 'Goggles Graveyard', t: 'Whatever is slightly heavier than water ends up here: goggles, fins, snorkels, plastic, fabric. Studies of seabed litter find that sinking objects are pushed along the bottom by currents and waves, and settle where the water slows down: in hollows, behind ledges, at the edge of reef or weed. Which of those is at work here has not been measured.',
       url: 'https://phys.org/news/2021-01-seafloor-macrolitter.html', lt: 'Read the research', src: 'Name: Marco Bordieri. Research: seafloor litter study, Ifremer 2021' },
-    // owner 22 Dec 2026: Weedyland bubble removed (weedy sightings are behind a code now)
+    // owner 22 Dec 2026: Weedyland bubble removed (the Weedyland name stays)
     // owner 19 Dec 2026: southernmost colony at Dobroyd Head (owner's iNaturalist 119011589, 28 May 2022); the pins mark the first transect researchers set up; no area figure (nobody knows it today, owner)
     { id: 'coral-gardens', ll: [-33.79855, 151.29965], n: 'Sydney Coral Gardens', t: 'Sydney\'s only branching hard coral, <i>Pocillopora aliciae</i>, a subtropical species. A diver first noticed small heads here around 2013. They grew quickly and spread along the bare rock, breeding right here. The pins mark the first transect researchers set up to follow its growth. The southernmost known colony is not here but inside the harbour, at Dobroyd Head (<a href="https://www.inaturalist.org/observations/119011589" target="_blank" rel="noopener">recorded by Marco Bordieri in 2022</a>). Tropical and local fish both gather on it. Scientists are still working out whether it helps or crowds out the kelp reef. Protected: look, don\'t touch.',
       url: 'https://link.springer.com/article/10.1007/s00338-023-02429-w', lt: 'Read the research', src: 'Booth &amp; Sear, Coral Reefs 2018; O\'Connell et al., Coral Reefs 2023 (UTS). Pins mapped by Marco Bordieri' },
