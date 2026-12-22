@@ -208,7 +208,7 @@ const sfwApply=()=>{sfwM.forEach(([m,n,pop])=>{m.setTooltipContent(dn(n));m.setP
 const ico=(c,s=14,shape='circle')=>L.divIcon({className:'',iconSize:[s,s],html:shape==='x'
  ?`<svg width="${s}" height="${s}" viewBox="0 0 10 10"><path d="M1 1L9 9M9 1L1 9" stroke="#000" stroke-width="3.4"/><path d="M1 1L9 9M9 1L1 9" stroke="${c}" stroke-width="2"/></svg>`
  :`<div style="width:${s}px;height:${s}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 0 3px #000;box-sizing:border-box"></div>`});
-Promise.all(['data/zones.geojson','data/points.geojson?v=22dec2','data/survey2026.geojson','data/pocillopora_detail.geojson','data/contours_seed2018.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([Z,P,S,PD,CT])=>{
+Promise.all(['data/zones.geojson','data/points.geojson?v=22dec3','data/survey2026.geojson','data/pocillopora_detail.geojson','data/contours_seed2018.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([Z,P,S,PD,CT])=>{
   const zf=k=>({type:'FeatureCollection',features:Z.features.filter(f=>f.properties.layer===k)});
   const pf=k=>({type:'FeatureCollection',features:P.features.filter(f=>f.properties.layer===k)});
   add('seabed','Sand and depth',tex.seabed,'#c9b98c');
@@ -219,9 +219,10 @@ Promise.all(['data/zones.geojson','data/points.geojson?v=22dec2','data/survey202
   add('seabed','Reef fringe (sand and rocks)',tex.fringe,'#b6ae8e');
   add('survey','Seagrass (density)',tex.seagrass,'#2f6b35');
   syncFlat();
-  // owner 22 Dec 2026: 'Barren boulders' describes the bottom, it is not a place name: small lower-case label that follows its seabed switch
-  {const g=L.layerGroup(pf('desc').features.map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'',iconSize:[0,0]}),interactive:false}).bindTooltip(f.properties.name.toLowerCase(),{permanent:true,direction:'center',className:'lbl desc'}))),
-    i=texIn.find(([,l])=>l===tex.boulders)[0],f=()=>i.checked?g.addTo(map):map.removeLayer(g);i.addEventListener('change',f);f();}
+  // owner 22 Dec 2026: 'Barren boulders', 'Deep reef' and 'Reef, mostly covered by kelp' describe the bottom, they are not place names:
+  // small lower-case labels, each follows its own seabed switch (properties.tex)
+  pf('desc').features.forEach(q=>{const m=L.marker([q.geometry.coordinates[1],q.geometry.coordinates[0]],{icon:L.divIcon({className:'',iconSize:[0,0]}),interactive:false}).bindTooltip(q.properties.name.toLowerCase(),{permanent:true,direction:'center',className:'lbl desc'}),
+    i=texIn.find(([,l])=>l===tex[q.properties.tex])[0],f=()=>i.checked?m.addTo(map):map.removeLayer(m);i.addEventListener('change',f);f();});
   const dep=L.layerGroup(S.features.filter(f=>f.properties.layer==='depths2026').map(f=>{
     const [lo,la]=f.geometry.coordinates;return L.circleMarker([la,lo],{radius:2,weight:0,fillColor:'#05324a',fillOpacity:.8}).bindTooltip(f.properties.depth.toFixed(1),{permanent:true,direction:'right',className:'dep',offset:[2,0]})}));
   add('survey','Depths measured Dec 2026',dep,'#05324a',false);

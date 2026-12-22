@@ -35,10 +35,12 @@ for d,(x0,y0,x1,y1) in [('12',(1689,455,1733,486)),('7.8',(726,1060,773,1087)),(
     ('10.5',(1181,776,1244,807)),('6.5',(1471,847,1521,878)),('16',(2133,315,2160,340)),('18',(2420,362,2447,387))]:
     P('olddepths',d+' m',ll((x0+x1)/2,(y0+y1)/2),depth=float(d))
 # area names
-for nm,(x,y) in [('Deep reef',(1035,598)),('Weedyland',(1400,383)),('Yeet reef',(2015,287)),
-                 ('Reef, mostly covered by kelp',(2200,543)),('Cabbage Tree Bay Aquatic Reserve',(750,905))]:
+for nm,(x,y) in [('Weedyland',(1400,383)),('Yeet reef',(2015,287)),
+                 ('Cabbage Tree Bay Aquatic Reserve',(750,905))]:
     P('names',nm,ll(x,y))
-P('desc','Barren boulders',ll(1550,1032))   # owner 22 Dec 2026: a description of the bottom, not a place name
+# descriptions of the bottom, not place names (owner 22 Dec 2026); tex = the seabed switch each one follows
+for nm,(x,y),tx in [('Barren boulders',(1550,1032),'boulders'),('Deep reef',(1035,598),'deepreef'),('Reef, mostly covered by kelp',(2200,543),'kelp')]:
+    P('desc',nm,ll(x,y),tex=tx)
 feats.append({'type':'Feature','geometry':{'type':'Point','coordinates':[151.2954429, -33.7969446]},'properties':{'layer':'names','name':'Goggles Graveyard','dir':'left'}})
 json.dump({'type':'FeatureCollection','features':feats},open('ctb_points.geojson','w'))
 print(len(feats),'points')
