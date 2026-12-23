@@ -41,6 +41,6 @@ for nm,(x,y) in [('Weedyland',(1400,383)),('Yeet reef',(2015,287)),
 # descriptions of the bottom, not place names (owner 22 Dec 2026); tex = the seabed switch each one follows
 for nm,(x,y),tx in [('Barren boulders',(1550,1032),'boulders'),('Deep reef',(1035,598),'deepreef'),('Reef, mostly covered by kelp',(2200,543),'kelp')]:
     P('desc',nm,ll(x,y),tex=tx)
-feats.append({'type':'Feature','geometry':{'type':'Point','coordinates':[151.2954429, -33.7969446]},'properties':{'layer':'names','name':'Goggles Graveyard','dir':'left'}})
+feats.append({'type':'Feature','geometry':{'type':'Point','coordinates':[151.2955819, -33.7969539]},'properties':{'layer':'names','name':'Goggles Graveyard','dir':'left'}})
 json.dump({'type':'FeatureCollection','features':feats},open('ctb_points.geojson','w'))
 print(len(feats),'points')
