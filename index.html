@@ -144,7 +144,7 @@ const aerial=L.tileLayer('https://maps.six.nsw.gov.au/arcgis/rest/services/publi
 
 
 // bump TV on every tile release: Cloudflare and browsers keep tiles 4 h, so the same address shows old tiles (18 Dec 2026)
-const TV='2026-12-23-c1';
+const TV='2026-12-23-d1';
 const T=(n,o)=>L.tileLayer('tiles/'+n+'/{z}/{x}/{y}.webp?v='+TV,Object.assign({minZoom:15,maxZoom:22,maxNativeZoom:20,bounds:[[BOUNDS.tex.S,BOUNDS.tex.W],[BOUNDS.tex.N,BOUNDS.tex.E]],errorTileUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='},o||{}));
 // owner 20 Dec 2026: the map reaches west to the South Steyne corner and the ramp: a strip of its own tiles (tiles/west_*, built by
 // build/westext/), drawn above the old tiles so its painted base melts over the old edge (the old painted tiles are black past it)
