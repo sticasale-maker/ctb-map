@@ -208,7 +208,7 @@ const sfwApply=()=>{sfwM.forEach(([m,n,pop])=>{m.setTooltipContent(dn(n));m.setP
 const ico=(c,s=14,shape='circle')=>L.divIcon({className:'',iconSize:[s,s],html:shape==='x'
  ?`<svg width="${s}" height="${s}" viewBox="0 0 10 10"><path d="M1 1L9 9M9 1L1 9" stroke="#000" stroke-width="3.4"/><path d="M1 1L9 9M9 1L1 9" stroke="${c}" stroke-width="2"/></svg>`
  :`<div style="width:${s}px;height:${s}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 0 3px #000;box-sizing:border-box"></div>`});
-Promise.all(['data/zones.geojson','data/points.geojson?v=22dec3','data/survey2026.geojson','data/pocillopora_detail.geojson','data/contours_seed2018.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([Z,P,S,PD,CT])=>{
+Promise.all(['data/zones.geojson','data/points.geojson?v=23dec1','data/survey2026.geojson','data/pocillopora_detail.geojson','data/contours_seed2018.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([Z,P,S,PD,CT])=>{
   const zf=k=>({type:'FeatureCollection',features:Z.features.filter(f=>f.properties.layer===k)});
   const pf=k=>({type:'FeatureCollection',features:P.features.filter(f=>f.properties.layer===k)});
   add('seabed','Sand and depth',tex.seabed,'#c9b98c');
