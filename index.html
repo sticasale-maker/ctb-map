@@ -208,7 +208,7 @@ const sfwApply=()=>{sfwM.forEach(([m,n,pop])=>{m.setTooltipContent(dn(n));m.setP
 const ico=(c,s=14,shape='circle')=>L.divIcon({className:'',iconSize:[s,s],html:shape==='x'
  ?`<svg width="${s}" height="${s}" viewBox="0 0 10 10"><path d="M1 1L9 9M9 1L1 9" stroke="#000" stroke-width="3.4"/><path d="M1 1L9 9M9 1L1 9" stroke="${c}" stroke-width="2"/></svg>`
  :`<div style="width:${s}px;height:${s}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 0 3px #000;box-sizing:border-box"></div>`});
-Promise.all(['data/zones.geojson','data/points.geojson?v=24dec2','data/survey2026.geojson','data/pocillopora_detail.geojson','data/contours_seed2018.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([Z,P,S,PD,CT])=>{
+Promise.all(['data/zones.geojson','data/points.geojson?v=24dec3','data/survey2026.geojson','data/pocillopora_detail.geojson','data/contours_seed2018.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([Z,P,S,PD,CT])=>{
   const zf=k=>({type:'FeatureCollection',features:Z.features.filter(f=>f.properties.layer===k)});
   const pf=k=>({type:'FeatureCollection',features:P.features.filter(f=>f.properties.layer===k)});
   add('seabed','Sand and depth',tex.seabed,'#c9b98c');
@@ -284,8 +284,8 @@ Promise.all(['data/zones.geojson','data/points.geojson?v=24dec2','data/survey202
     return L.divIcon({className:'bike',iconSize:[w,h],iconAnchor:[w/2,h*0.85],html:`<img src="img/motorbike.svg?v=${TV}w2" width="${w}" height="${h}" alt="">`})};
   const bikes=[];map.on('zoomend',()=>bikes.forEach(m=>m.setIcon(bikeIco())));
   // owner 24 Dec 2026: The Magnifying Glass, drawn from above at true size, never under 34 px; the ring's middle on its point
-  const glassIco=()=>{const z=map.getZoom(),mpp=156543.03*Math.cos(-33.7996*Math.PI/180)/2**z,w=Math.max(34,Math.round(6.8/mpp)),h=Math.round(w*890/680);
-    return L.divIcon({className:'bike',iconSize:[w,h],iconAnchor:[Math.round(w*150/680),Math.round(h*740/890)],html:`<img src="img/magnifyingglass.svg?v=2" width="${w}" height="${h}" alt="">`})};
+  const glassIco=()=>{const z=map.getZoom(),mpp=156543.03*Math.cos(-33.7996*Math.PI/180)/2**z,w=Math.max(34,Math.round(5.2/mpp)),h=Math.round(w*670/520);
+    return L.divIcon({className:'bike',iconSize:[w,h],iconAnchor:[Math.round(w*170/520),Math.round(h*490/670)],html:`<img src="img/magnifyingglass.svg?v=3" width="${w}" height="${h}" alt="">`})};
   const MINIS=new Set(['The Big Cube','Stargazer Rock','The Big Dick','The Dragon Tooth']);
   // owner 19 Dec 2026: an object's story (and picture, stories/pictures.json) sits in its own popup, not in a separate (i)
   const OSTORY={'Motorbike 2':{id:'motorbike-2',t:'A motorbike frame and wheel on the sand, grown over with weed. In recent years the swell has broken it into scattered pieces, so it is harder to recognise now.',src:'Local knowledge, Marco Bordieri'},
