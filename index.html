@@ -310,9 +310,10 @@ Promise.all(['data/zones.geojson','data/points.geojson?v=24dec3','data/survey202
   add('points','Truck tyres',pt('tyres','#333'),'#333',false);
   // owner 18 Dec 2026: weedy seadragon layer removed (data/weedies.geojson kept)
   // owner 18 Dec 2026: Poo Rock drawn top-down at true size, footprint from the NSW aerial
+  // owner 25 Dec 2026: the picture is the 3D bay's Poo Rock seen from above, with its two gulls; 5.6 m wide in all, the rock about 4.8 x 3.4
   // owner 18 Dec 2026: important for swimmers, so never smaller than 30 px when zoomed out
-  const pooIco=()=>{const z=map.getZoom(),mpp=156543.03*Math.cos(-33.8007*Math.PI/180)/2**z,w=Math.max(34,Math.round(5/mpp)),h=Math.round(w*125/150);
-    return L.divIcon({className:'poo'+(5/mpp<34?' small':''),iconSize:[w,h],iconAnchor:[Math.round(w*80/150),Math.round(h*55/125)],html:`<img src="img/poorock.svg?v=${TV}" width="${w}" height="${h}" alt="">`})};
+  const pooIco=()=>{const z=map.getZoom(),mpp=156543.03*Math.cos(-33.8007*Math.PI/180)/2**z,w=Math.max(38,Math.round(5.6/mpp)),h=Math.round(w*1100/1400);
+    return L.divIcon({className:'poo'+(5.6/mpp<38?' small':''),iconSize:[w,h],iconAnchor:[Math.round(w/2),Math.round(h/2)],html:`<img src="img/poorock.webp?v=1" width="${w}" height="${h}" alt="">`})};
   const poo=L.marker([-33.80068914507994,151.2964950946218],{icon:pooIco(),interactive:false,zIndexOffset:-500}).addTo(map);
   map.on('zoomend',()=>poo.setIcon(pooIco()));
   add('points','Place names',L.layerGroup(pf('names').features.map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'',iconSize:[0,0]})}).bindTooltip(f.properties.name,{permanent:true,direction:f.properties.dir||'center',offset:f.properties.off||(f.properties.dir?[-4,0]:[0,0]),className:'lbl area'+(f.properties.minz?' minz'+f.properties.minz:'')}))),null);
