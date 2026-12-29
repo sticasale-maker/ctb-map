@@ -6,5 +6,6 @@
   "weedyland": { "file": "weedyland.jpg", "caption": "A weedy seadragon, with a diver behind", "credit": "Marco Bordieri" },
   "coral-gardens": { "file": "coral-gardens.jpg", "caption": "", "credit": "" },
   "motorbike-2": { "file": "motorbike-2.jpg", "caption": "Before the swell broke it up", "credit": "Marco Bordieri, Pacific Treasures" },
-  "motorbike-3": { "file": "motorbike-3.jpg", "caption": "", "credit": "" }
+  "motorbike-3": { "file": "motorbike-3.jpg", "caption": "", "credit": "" },
+  "surf-club": {"file": "surf-club-1.jpg", "caption": "The pavilion from the beach corner, January 1939", "credit": "Photos: Sam Hood, State Library of NSW (public domain)", "more": [{"file": "surf-club-2.jpg", "caption": "The pavilion close up, January 1939"}, {"file": "surf-club-3.jpg", "caption": "The dance hall, January 1939"}, {"file": "surf-club-4.jpg", "caption": "A surfer on the promenade, January 1939"}]}
 }

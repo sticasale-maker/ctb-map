@@ -41,7 +41,8 @@ body:not(.z18) .minz18{display:none}   /* owner 18 Dec 2026: black all round, no
 .dep{background:none;border:0;box-shadow:none;font-size:11px;font-weight:700;color:#05324a;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;padding:0}
 .dep.old{color:#5a2a6a}
 .dep.ctl{color:#1b4f8a;font-size:10px;font-weight:700;text-align:center;text-shadow:0 0 2px #fff,0 0 2px #fff}
-.storypic{display:block;width:240px;max-width:100%;height:auto;border-radius:6px;margin:6px 0 3px}.storycap{font-size:11px;color:#556;margin-bottom:6px}
+.storypic{display:block;width:240px;max-width:100%;height:auto;border-radius:6px;margin:6px 0 3px}.storyrow{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}.storyrow figure{flex:0 0 88%;margin:0;scroll-snap-align:start}
+.storycap{font-size:11px;color:#556;margin-bottom:6px}
 .dep.ctl.wh{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000}
 .panel .ctopt{margin:0 0 4px 24px;font-size:12px;color:#456}.panel .ctopt select{font-size:12px;padding:1px 2px}
 .leaflet-tooltip.lbl:before,.leaflet-tooltip.dep:before{display:none}
@@ -131,7 +132,8 @@ map.attributionControl.setPrefix(false);
 const escH=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const PICS=fetch('stories/pictures.json?v='+Math.floor(Date.now()/6e5)).then(r=>r.ok?r.json():{}).catch(()=>({}));
 const storyPic=(id,name,cb)=>PICS.then(PJ=>{const p=PJ[id];if(!p||!p.file)return;const src='stories/'+encodeURIComponent(p.file),im=new Image();
-  im.onload=()=>{cb(`<a href="${src}" target="_blank" rel="noopener"><img class="storypic" src="${src}" alt="${escH(p.caption||name)}"></a>`+
+  im.onload=()=>{if(p.more){const one=q=>{const f='stories/'+encodeURIComponent(q.file);return `<figure><a href="${f}" target="_blank" rel="noopener"><img class="storypic" src="${f}" alt="${escH(q.caption||name)}"></a><figcaption class="storycap">${escH(q.caption)}</figcaption></figure>`};cb(`<div class="storyrow" tabindex="0" aria-label="Old pictures, swipe to see more">${[p,...p.more].map(one).join('')}</div><div class="storycap">${escH(p.credit)}</div>`);if(p.credit)map.attributionControl.addAttribution(escH(name)+' pictures: '+escH(p.credit));return}
+    cb(`<a href="${src}" target="_blank" rel="noopener"><img class="storypic" src="${src}" alt="${escH(p.caption||name)}"></a>`+
     (p.caption||p.credit?`<div class="storycap">${escH(p.caption)}${p.caption&&p.credit?' · ':''}${escH(p.credit)}</div>`:''));
     if(p.credit)map.attributionControl.addAttribution(escH(name)+' picture: '+escH(p.credit))};im.src=src});
 // owner 19 Dec 2026: phone space is short, so the credits sit behind a small "Credits" link; a tap shows them in full
@@ -569,8 +571,8 @@ function drawProf(){
     { id: 'fairy-bower', ll: [-33.80071, 151.29402], n: 'The lost Fairy Bower beach', t: 'There used to be a sandy beach here, below Bower Lane, where the creek from the bushland gully ran out. The gully gave Fairy Bower its name, and in 1858 Charles Hemington leased the clifftop for a picnic and refreshment ground (<a href="https://dictionaryofsydney.org/entry/fairy_bower" target="_blank" rel="noopener">Dictionary of Sydney</a>).<br>Locals called the beach Halfway Beach, halfway between South Steyne and Shelly. It was once the smallest ocean beach between North Head and Barrenjoey, and a popular bathing spot a hundred years ago. Now it is gone, a victim, as local historian John Morcombe put it, of its small size, natural forces and human actions.<br><a href="https://northernbeaches.recollect.net.au/nodes/view/57157" target="_blank" rel="noopener" style="font-weight:600">Read the history &rarr;</a>',
       url: 'https://www.dailytelegraph.com.au/newslocal/manly-daily/fairy-bower-the-beach-that-disappeared-before-our-eyes/news-story/2979245769514a6f9ec84ee69968ea02', lt: 'Read how the beach disappeared', src: 'John Morcombe, Fairy Bower Beach (Jan 2022), Northern Beaches Library Local Studies; Manly Daily, 21 Jan 2022' },   // owner 28 Dec 2026: two points on the lost beach made one; 'Halfway Beach' is the owner's (local) name
     // owner 20 Dec 2026: South Steyne corner (needs the west extension: these sit west of the old map edge)
-    { id: 'surf-club', ll: [-33.79995, 151.29071], n: 'Manly Life Saving Club', t: 'Formed on 22 September 1911 at a public meeting at the Manly School of Arts, with the Mayor, James Bonner, as its first president; its first surf carnival was on 6 January 1912. Its 1939 pavilion on this site won the Sulman Award for architecture and was demolished around 1980. The present clubhouse dates from 1982.',
-      url: 'https://www.surflifesaving.net.au/history/slssnb-clubs/manly-seagulls/', lt: 'Read the club history', src: 'Surf Life Saving Sydney Northern Beaches; State Library of NSW; Northern Beaches Council' },
+    { id: 'surf-club', ll: [-33.79967, 151.29034], n: 'Manly Life Saving Club', t: 'Formed on 22 September 1911 at a public meeting at the Manly School of Arts, with the Mayor, James Bonner, as its first president; its first surf carnival was on 6 January 1912. The Manly Surf Pavilion went up here in 1938, by the architects Eric Andrew and Winsome Hall, with a dance hall inside. It won the Sulman Medal for 1939, and was demolished in April 1980 because its steel had corroded. The present clubhouse opened in 1981. Swipe the pictures to see the old one.',
+      url: 'https://www.surflifesaving.net.au/history/slssnb-clubs/manly-seagulls/', lt: 'Read the club history', src: 'Surf Life Saving Sydney Northern Beaches; State Library of NSW; heritage report to Northern Beaches Council, 2025' },
     { id: 'ramp', ll: [-33.799480, 151.290707], n: 'The ramp', t: 'The club&rsquo;s boats go down this ramp onto the sand, and it is the swimmers&rsquo; way into the water for the swim round to Shelly. The steps beside it are a favourite spot for watching the beach go by.',
       src: 'Local knowledge, Marco Bordieri' },
     // owner 28 Dec 2026: moved from beside the map title to Shelly Beach, with a picture and where the palms can be seen today. Name, uses and Marine Parade: the council's brochure of 2002; the fan palms on the slope: owner's photos of 28 Dec 2026. Left out, no good source: palms as a sign of fresh water; Manly Beach once "Cabbage Tree Beach"
@@ -605,6 +607,11 @@ function drawProf(){
   INFO.forEach((o, i) => { infoM[i].bindPopup(infoPop(o), { maxWidth: 260, autoPanPaddingTopLeft: [5, 54] }); storyPic(o.id, o.n, pic => infoM[i].setPopupContent(infoPop(o, pic))); });
   // a bubble grows when its picture arrives: move the map again so that its top is not off the screen (28 Dec 2026)
   map.on('popupopen', e => { const im = e.popup.getElement().querySelector('img.storypic'); if (im && !im.complete) im.addEventListener('load', () => { if (e.popup.isOpen()) e.popup.update(); }, { once: true }); });
+  // near the edge of the map it cannot move far enough to show a whole bubble: go closer, where there is room for it (29 Dec 2026)
+  infoM.forEach(m => m.on('popupopen', () => { const fit = () => { const p = m.getPopup(), el = p && p.isOpen() && p.getElement(), b = map.options.maxBounds; if (!el || !b) return;
+    const r = el.getBoundingClientRect(), f = map.getContainer().getBoundingClientRect(); if (r.left >= f.left && r.right <= f.right && r.top >= f.top) return;
+    const B = L.latLngBounds(b), low = Math.min(f.height - 40, r.height + 170), at = z => map.project(m.getLatLng(), z), room = z => { const q = at(z), nw = map.project(B.getNorthWest(), z), se = map.project(B.getSouthEast(), z); return q.x - nw.x > f.width / 2 && se.x - q.x > f.width / 2 && q.y - nw.y > low && se.y - q.y > f.height - low; };
+    let z = map.getZoom(); while (z < 20 && !room(z)) z += 0.25; map.setView(map.unproject(at(z).subtract([0, low - f.height / 2]), z), z, { animate: false }); }; for (const t of [450, 1300, 2600]) setTimeout(fit, t); }));
   const info = L.layerGroup(infoM);
   add('safety', 'Stories and history', info, '#1565c0');
   const zc = () => map.getContainer().classList.toggle('zlow', map.getZoom() < 17.5); map.on('zoomend', zc); zc();
