@@ -10,3 +10,5 @@ Served at https://app.viz.net.au/ctb-map/
 
 Georeference: hand-drawn map fitted to 6 published GPS fixes (RMS 2.7 m). Not for navigation.
 Imagery © Spatial Services NSW. Map content CC BY-NC-ND, VIZ.
+
+Coast: `build/coast2026-12/` (30 Dec 2026) moves the old map's coast to the aerial waterline from Fairy Bower to the Shelly headland tip. It works on the tiles alone: `coast_fix.py`, then `coast_habitats.py`, then bump `TV` in `index.html`.
